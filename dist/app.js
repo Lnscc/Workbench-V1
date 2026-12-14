@@ -521,7 +521,19 @@ view.oncontextmenu=e=>{
   e.preventDefault()
   const id=card.dataset.item
   if(!selected.has(id))select(id)
-  menu('Auswahl',[[flow.quickLabel(chosen()),()=>flow.quick(chosen())],['Löschen',remove]])
+  const popup=el('div',document.body)
+  popup.className='palette-menu context-menu'
+  popup.popover='auto'
+  popup.onbeforetoggle=event=>{
+    if(event.newState==='closed')queueMicrotask(()=>popup.remove())
+  }
+  for(const [label,glyph,action] of [[flow.quickLabel(chosen()),'plus',()=>flow.quick(chosen())],['Löschen','trash',remove]]){
+    button(popup,label,()=>{popup.hidePopover();return action()}).prepend(icon(glyph))
+  }
+  popup.showPopover()
+  popup.style.left=Math.max(8,Math.min(e.clientX,innerWidth-popup.offsetWidth-8))+'px'
+  popup.style.top=Math.max(8,Math.min(e.clientY,innerHeight-popup.offsetHeight-8))+'px'
+  popup.firstElementChild.focus({preventScroll:true})
 }
 view.onwheel=e=>{
   e.preventDefault()
