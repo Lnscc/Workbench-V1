@@ -5,26 +5,25 @@
 <link rel="stylesheet" href="storage.css"><link rel="stylesheet" href="flow.css"></head>
 <body>
 <header>
-<div class="brand"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M5 10l6 13 5-11 5 11 6-13" stroke="white" fill="none" stroke-width="3"/></svg>Workbench <small>V1</small></div>
+<div class="brand"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M5 10l6 13 5-11 5 11 6-13" stroke="white" fill="none" stroke-width="3"/></svg>Workbench <button id="project" title="Projektbibliothek"></button></div>
 <nav id="tools"></nav><div id="actions"></div>
 </header>
 <main>
-<aside id="left">
-<button id="project" title="Projektbibliothek"></button>
-<div class="heading">Boards<button id="newboard" title="Neues Board">＋</button></div>
+<aside id="left" hidden>
+<nav id="tabs"></nav>
+<div class="heading">Boards</div>
 <div id="boards"></div>
 <div id="boardTools"></div>
 <div class="heading">Ebenen<button id="assets">Medien</button></div>
 <div id="layers"></div>
 </aside>
 <section id="editor">
-<nav id="tabs"></nav>
 <div id="view" tabindex="0" aria-label="Arbeitsfläche"><div id="world"></div>
-<div id="empty">Ziehe Medien auf die Fläche oder füge eine Notiz hinzu.</div>
+<div id="empty"><h2>Womit möchtest du anfangen?</h2><p>Ziehe Dateien hierher oder wähle einen Einstieg.</p></div>
 <div id="zoom"></div></div>
 </section>
 <aside id="right"></aside>
-</main>
+<nav id="switcher"><button id="boardsToggle" aria-controls="left" aria-expanded="false"></button><button id="newboard" title="Neues Board">＋</button></nav></main>
 <footer><span id="state" role="status"></span><span id="counts"></span><span id="platform"></span></footer>
 <input id="files" type="file" multiple hidden>
 <div id="toast" role="status" hidden></div>

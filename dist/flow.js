@@ -295,7 +295,7 @@ async function execute(n, signal) {
   const src=inputs.find(i=>/^data:image\/(png|jpeg|webp);base64,/.test(i.src))?.src;
   if(['sequence','localEdit','localVision','edit','cutout','upscale','vision','video'].includes(op) && !src)
     throw Error('PNG-, JPEG- oder WebP-Bild verbinden');
-  const prompt = bounded([n.instruction,...values].filter(Boolean).join('\n'));
+  const prompt = bounded(op==='localVision' ? (n.instruction || '') : [n.instruction,...values].filter(Boolean).join('\n'));
   if(op==='comfyVideo'||op==='comfyAudio')return renderWorkflow(n,prompt,src,signal);
   if(['sequence','localImage','localEdit','speech','localVision'].includes(op)){
     const kind=op==='speech'?'speech':op==='localVision'?'vision':'image'
@@ -317,8 +317,8 @@ async function execute(n, signal) {
     if(!prompt.trim()) throw Error('Text eingeben oder verbinden');
     const res=await fetch('/api/prompt',{method:'POST',headers:{'Content-Type':'application/json'},
       signal,redirect:'error',body:JSON.stringify({prompt})});
-    if(!res.ok) throw Error('Lokales Modell nicht verfügbar · HTTP '+res.status);
-    const data=await res.json();
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw Error(res.status===429?'Lokales Modell belegt. Bitte gleich erneut ausführen.':data.error || 'Lokalen Workbench-Dienst prüfen (HTTP '+res.status+').');
     if(!data.text?.trim()) throw Error('Keine Antwort');
     return {body:bounded(data.text)};
   }
@@ -360,6 +360,7 @@ function button(parent, text, action, primary=false) {
 }
 function dialog(title) {
   const d=el(document.body,'dialog','','flow-dialog');
+  d.setAttribute('aria-label',title);
   const header=el(d,'header');
   el(header,'h2',title);
   button(header,'Schließen',()=>d.close());
@@ -377,20 +378,81 @@ function insert(op, inputs=[]) {
     })[op] || ''});
 }
 
-export function create() {
+const categories = [
+  ['Bild und Gestaltung', ['localVision','prompt','localImage','localEdit','upscale','cutout']],
+  ['Video und Ton', ['sequence','video','speech','audio']],
+  ['Weitere KI-Dienste', ['plan','ollama','vision','image','edit','comfyVideo','comfyAudio']],
+  ['Workflow-Logik', logicOps.concat('sub')]
+];
+const hasImage = item => item.k === 'image' || item.src?.startsWith('data:image/');
+const supportedImage = item => /^data:image\/(png|jpeg|webp);base64,/.test(item.src);
+
+export function create(items=[]) {
   const d=dialog('Node hinzufügen');
-  const grid=el(d,'div','','flow-grid');
-  for (const [op,name] of Object.entries(operations)) {
-    button(grid, name, ()=>{
-      d.close();
-      const entry=insert(op);
-      api.select(entry.id);
+  d.classList.add('flow-picker');
+  const search=el(d,'input');
+  search.type='search';
+  search.placeholder='Aktion oder Modell suchen';
+  search.setAttribute('aria-label',search.placeholder);
+  const summary=el(d,'div','','flow-summary');
+  summary.setAttribute('role','status');
+  const scroll=el(d,'div','','flow-scroll');
+  const sources=items.map(i=>i.id);
+  const sections=categories.map(([group,ops])=>{
+    const section=el(scroll,'section');
+    el(section,'h3',group);
+    const grid=el(section,'div','','flow-grid');
+    const choices=ops.map(op=>{
+      const b=button(grid,operations[op],()=>{
+        d.close();
+        const entry=insert(op,sources);
+        api.select(entry.id);
+      });
+      b.setAttribute('aria-label',operations[op]);
+      b.dataset.search=(group+' '+operations[op]+' '+(
+        op==='localVision'?'Bild analysieren Farben Objekte ResNet':
+        op==='prompt'?'Text Bildprompt erstellen Qwen':'')).toLocaleLowerCase('de');
+      return b;
     });
-  }
+    return {section,choices};
+  });
+  const visible=()=>Array.from(scroll.querySelectorAll('button:not([hidden])'));
+  search.oninput=()=>{
+    const terms=search.value.toLocaleLowerCase('de').trim().split(/\s+/);
+    for(const {section,choices} of sections){
+      for(const b of choices)b.hidden=!terms.every(term=>b.dataset.search.includes(term));
+      section.hidden=choices.every(b=>b.hidden);
+    }
+    scroll.scrollTop=0;
+    const count=visible().length;
+    summary.textContent=count===0?'Keine Treffer. Anderen Suchbegriff versuchen.':
+      count+(count===1?' Aktion':' Aktionen')+(sources.length?' · Auswahl wird als Eingabe verbunden':'');
+  };
+  d.addEventListener('keydown',e=>{
+    if(e.isComposing)return;
+    const choices=visible();
+    if(e.target===search && e.key==='Enter'){
+      e.preventDefault();
+      choices[0]?.click();
+    }
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+    if(e.target!==search && !choices.includes(e.target))return;
+    e.preventDefault();
+    const list=[search,...choices], delta=e.key==='ArrowDown'?1:-1;
+    list[(list.indexOf(e.target)+delta+list.length)%list.length].focus();
+  });
+  search.oninput();
+  search.focus();
 }
 
+export function quickLabel(items) {
+  return items.some(hasImage) ? 'Bild analysieren' : 'Bildprompt erstellen';
+}
 export function quick(items) {
-  const node=insert('prompt',items.map(i=>i.id));
+  const images=items.filter(hasImage);
+  if(images.length>1)return api.toast('Für die Analyse genau ein Bild auswählen.');
+  if(images.length && !supportedImage(images[0]))return api.toast('Zur Analyse PNG, JPEG oder WebP wählen.');
+  const node=images.length?insert('localVision',[images[0].id]):insert('prompt',items.map(i=>i.id));
   api.select(node.id);
   return run(node);
 }
@@ -558,6 +620,11 @@ export function properties(container,n) {
     const row=el(part,'div','','flow-source');
     const label=el(row,'span',(index+1)+' · '+(options.find(o=>o[0]===id)?.[1]||'Fehlende Quelle'));
     label.title=label.textContent;
+    if(api.jump && table.has(id)){
+      const jump=button(row,'↗',()=>api.jump(id));
+      jump.title='Zur Quelle springen';
+      jump.setAttribute('aria-label','Quelle öffnen · '+label.textContent);
+    }
     if(index)button(row,'↑',()=>{
       const inputs=[...sources];
       inputs.splice(index-1,0,...inputs.splice(index,1));
@@ -588,7 +655,12 @@ export function properties(container,n) {
     input.value=n[key]||'';
     input.onchange=()=>update({[key]:input.value});
   };
-  if(!['gate','random','sub','upscale','cutout','video'].includes(n.op))
+  if(n.op==='localVision'){
+    select(part,'Bildanalyse',[['','Motive und Farben'],['Objekte','Nur Motive'],['Farben','Nur Farben']],
+      n.instruction || '',instruction=>update({instruction}));
+    el(part,'small','Das erste verbundene Bild wird lokal ausgewertet. JPEG, PNG oder WebP bis 16 Megapixel.');
+  }
+  if(!['gate','random','sub','upscale','cutout','video','localVision'].includes(n.op))
     field(({condition:'Suchtext',audio:'Frequenzen (Hz)',script:'Textskript',loop:'Textskript',variable:'Wert',merge:'Trennzeichen'})[n.op]||'Anweisung','instruction');
   if(['script','loop'].includes(n.op))
     el(part,'small','Eine Zeile pro Befehl: trim, upper, lower, prefix Text, suffix Text, replace Alt => Neu. Maximal 64 Zeilen.');

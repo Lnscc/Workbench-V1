@@ -115,14 +115,23 @@ function select(id,multi=false){
 function add(data){
   const offset=(board().items.length%5)*16
   const i={w:270,h:190,...data,id:uid()}
-  i.x=Math.round((view.clientWidth/2-x)/z-i.w/2+offset)
+  i.x=Math.round((usableWidth()/2-x)/z-i.w/2+offset)
   i.y=Math.round((view.clientHeight/2-y)/z-i.h/2+offset)
   board().items.push(i)
   selected=new Set([i.id])
   change()
   return i
 }
-const api={project:()=>p,board,open,add,change:()=>change(),toast,select,demo}
+const api={project:()=>p,board,open,add,change:()=>change(),toast,select,demo,jump(id){
+  const source=p.boards.find(b=>b.items.some(i=>i.id===id))
+  if(!source)return toast('Quelle fehlt')
+  if(source!==board())activate(source.id)
+  select(id)
+  const item=source.items.find(i=>i.id===id)
+  x=usableWidth()/2-(item.x+item.w/2)*z
+  y=view.clientHeight/2-(item.y+item.h/2)*z
+  transform()
+}}
 const mediaApi={...api,change:()=>change([...selected])}
 function remove(){
   if(!selected.size)return
@@ -137,6 +146,7 @@ function remove(){
 }
 function activate(id){
   if(!p.boards.some(b=>b.id===id))return toast('Board fehlt')
+  drawer(false)
   p.active=id
   baseline.active=id
   selected.clear()
@@ -175,13 +185,14 @@ function zoom(scale,px=view.clientWidth/2,py=view.clientHeight/2){
   x=px-(px-x)*next/z;y=py-(py-y)*next/z;z=next
   transform()
 }
+function usableWidth(){return view.clientWidth-(view.clientWidth>=900?326:0)}
 function fit(){
   const items=board().items
   if(!items.length){x=0;y=0;z=1;transform();return}
   const l=Math.min(...items.map(i=>i.x)),t=Math.min(...items.map(i=>i.y))
   const w=Math.max(...items.map(i=>i.x+i.w))-l,h=Math.max(...items.map(i=>i.y+i.h))-t
-  z=Math.max(.01,Math.min(1.5,(view.clientWidth-70)/w,(view.clientHeight-100)/h))
-  x=(view.clientWidth-w*z)/2-l*z;y=(view.clientHeight-h*z)/2-t*z
+  z=Math.max(.01,Math.min(1.5,(usableWidth()-70)/w,(view.clientHeight-240)/h))
+  x=(usableWidth()-w*z)/2-l*z;y=(view.clientHeight-h*z)/2-t*z
   transform()
 }
 function position(e,i){
@@ -219,7 +230,9 @@ function highlight(){
 }
 function render(){
   const b=board()
-  $('project').textContent='▦  '+p.name
+  $('project').textContent=p.name
+  $('boardsToggle').textContent='▱  '+b.name+'  ⌄'
+  $('boardsToggle').title='Boards und Ebenen'
   $('boards').replaceChildren()
   $('tabs').replaceChildren()
   $('layers').replaceChildren()
@@ -252,7 +265,7 @@ function render(){
       const label=el('span',card,'✦ '+nameOf(i))
       label.className='node-title'
     }
-    const layer=button($('layers'),(i.k==='node'?'✦ ':i.group?'▦ ':'▫ ')+nameOf(i),e=>select(i.id,e.shiftKey))
+    const layer=button($('layers'),(i.k==='node'?'✦ ':i.group?'▦ ':'▫ ')+nameOf(i),e=>{select(i.id,e.shiftKey);drawer(false)})
     layer.dataset.item=i.id
     $('layers').prepend(layer)
   }
@@ -272,8 +285,13 @@ function asAsset(i){
 }
 function properties(){
   const list=chosen(),i=list[0]
+  const expanded=right.querySelector('details[open]')?.dataset.image
   right.replaceChildren()
-  button(right,'× Schließen',()=>right.classList.remove('visible')).className='mobile'
+  right.hidden=!i
+  const head=el('div',right)
+  head.className='is-head'
+  el('strong',head,i?(list.length>1?'Auswahl':({image:'Bild',node:'Workflow',ref:'Board'}[i.k]||media.types[i.k]||i.k)):'Einstellungen')
+  button(head,'×',()=>select(null),'Schließen')
   if(!i){
     el('h2',right,'Arbeitsfläche')
     el('p',right,board().name)
@@ -311,8 +329,10 @@ function properties(){
     link.href='legacy.html';link.target='_blank'
     return
   }
-  el('h2',right,list.length===1?'Eigenschaften':list.length+' ausgewählt')
+  el('h2',right,list.length===1?nameOf(i):list.length+' ausgewählt')
+  button(right,'✦ '+flow.quickLabel(list),()=>flow.quick(list)).className='primary'
   if(list.length===1){
+    if(i.k==='image')palette(i)
     if(i.k==='node')flow.properties(right,i)
     else if(i.k!=='ref')media.properties(right,i,mediaApi)
     const row=el('div',right);row.className='row'
@@ -342,8 +362,23 @@ function properties(){
     button(right,'Gruppieren',()=>{const group=uid();list.forEach(o=>o.group=group);change()})
     if(list.some(o=>o.group))button(right,'Gruppe auflösen',()=>{list.forEach(o=>delete o.group);change()})
   }
-  button(right,'✦ Bildprompt erstellen',()=>flow.quick(list))
+
   button(right,'Löschen',remove)
+  if(list.length===1 && i.k==='image'){
+    const fields=right.querySelector('.wm-fields')
+    const row=right.querySelector('.row')
+    const details=el('details',right)
+    details.dataset.image=i.id
+    details.open=expanded===i.id
+    el('summary',details,'Eigenschaften und Kommentare')
+    const [left,top]=row.children
+    details.append(fields,left,top)
+    while(row.nextElementSibling!==details)details.append(row.nextElementSibling)
+    const fav=details.querySelector('button')
+    fav.title=fav.textContent
+    fav.textContent=i.fav?'★':'☆'
+    head.insertBefore(fav,head.lastChild)
+  }
 }
 function brief(){
   const d=menu('KI-Briefing',[])
@@ -414,7 +449,7 @@ view.oncontextmenu=e=>{
   e.preventDefault()
   const id=card.dataset.item
   if(!selected.has(id))select(id)
-  menu('Auswahl',[['✦ Bildprompt erstellen',()=>flow.quick(chosen())],['Löschen',remove]])
+  menu('Auswahl',[['✦ '+flow.quickLabel(chosen()),()=>flow.quick(chosen())],['Löschen',remove]])
 }
 view.onwheel=e=>{
   e.preventDefault()
@@ -440,8 +475,43 @@ document.onkeydown=e=>{
   else if(mod&&e.key==='y')restore(future,past)
   else if(mod&&e.key==='s'){e.preventDefault();persist()}
   else if(e.key==='Delete')remove()
-  else if(e.key==='Escape')select(null)
+  else if(e.key==='Escape'){drawer(false);select(null)}
   else if(e.key==='f'&&!mod)fit()
+}
+function drawer(show){
+  $('left').hidden=!show
+  $('boardsToggle').setAttribute('aria-expanded',String(show))
+}
+function palette(item){
+  const group=el('div',right)
+  const img=new Image()
+  img.onload=()=>{
+    if(!group.isConnected)return
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=48
+    const ctx=canvas.getContext('2d')
+    ctx.drawImage(img,0,0,48,48)
+    const data=ctx.getImageData(0,0,48,48).data
+    const bins=new Map()
+    for(let n=0;n<data.length;n+=4){
+      if(data[n+3]<128)continue
+      const rgb=Array.from(data.slice(n,n+3))
+      const key=rgb.map(c=>c>>6).join()
+      if(!bins.has(key))bins.set(key,{rgb,count:0})
+      bins.get(key).count++
+    }
+    const colors=[...bins.values()].sort((a,b)=>b.count-a.count).slice(0,5)
+    if(!colors.length)return
+    el('small',group,'Farbpalette · zum Kopieren anklicken')
+    const row=el('div',group)
+    row.className='swatches'
+    for(const {rgb} of colors){
+      const hex='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('')
+      const swatch=button(row,'',async()=>{await navigator.clipboard.writeText(hex);toast(hex+' kopiert')},hex)
+      swatch.style.background=hex
+    }
+  }
+  img.src=item.src
 }
 function setup(){
   document.documentElement.dataset.theme=localStorage.getItem('theme')||'Minimal'
@@ -452,14 +522,34 @@ function setup(){
   button($('boardTools'),'Übersicht',overview)
   button($('boardTools'),'Verlauf',()=>storage.history())
   const tools=$('tools')
-  button(tools,'↶',()=>restore(past,future),'Rückgängig').id='undo'
-  button(tools,'↷',()=>restore(future,past),'Wiederholen').id='redo'
-  button(tools,'＋ Element',()=>menu('Element hinzufügen',Object.entries(media.types).map(([k,t])=>[t,()=>add(media.make(k))])))
-  button(tools,'Notiz',()=>add(media.make('note')))
-  button(tools,'✦ Node',()=>flow.create())
-  button(tools,'Importieren',()=>$('files').click())
-  button($('actions'),'Eigenschaften',()=>right.classList.toggle('visible')).className='mobile'
-  button($('actions'),'Projekte',()=>storage.library())
+  $('boardsToggle').onclick=()=>drawer($('left').hidden)
+  document.addEventListener('pointerdown',e=>{
+    if(!e.target.closest('#left,#switcher,dialog'))drawer(false)
+  })
+  const note=()=>add(media.make('note'))
+  const files=()=>$('files').click()
+  function tool(label,path,fn){
+    const b=button(tools,label,fn)
+    b.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>')
+    return b
+  }
+  tool('Auswahl','M4 3l16 9-7 1-3 7z',()=>select(null)).className='primary'
+  tool('Medien','M3 4h18v16H3z M3 16l5-6 5 6 3-3 5 5 M16 9h.1',()=>menu('Medien',[['Dateien importieren',files],['Projektmedien',()=>storage.assets()]]))
+  tool('Notiz','M4 3h16v12l-6 6H4z M14 21v-6h6 M8 8h8 M8 12h4',note)
+  tool('Text','M4 7V4h16v3 M12 4v16 M8 20h8',()=>add(media.make('text')))
+  tool('Zeichnen','M3 21l1-5L17 3l4 4L8 20z M14 6l4 4',()=>add(media.make('draw')))
+  tool('Formen','M3 3h12v12H3z M15 9a6 6 0 1 1-6 6',()=>menu('Formen und Elemente',Object.entries(media.types).map(([k,t])=>[t,()=>add(media.make(k))])))
+  tool('Workflow','M2 3h7v6H2z M15 15h7v6h-7z M9 6h3v12h3',()=>flow.create())
+  button($('empty'),'Medien importieren',files).className='primary'
+  button($('empty'),'Notiz schreiben',note)
+  const actions=$('actions')
+  button(actions,'↶',()=>restore(past,future),'Rückgängig').id='undo'
+  button(actions,'↷',()=>restore(future,past),'Wiederholen').id='redo'
+  button(actions,'⚙',()=>{
+    const show=right.hidden||selected.size
+    select(null)
+    right.hidden=!show
+  },'Einstellungen und KI').id='settings'
   button($('actions'),'Exportieren',()=>menu('Exportieren',[
     ['Projekt (.workbench)',()=>storage.exportProject()],
     ...['png','jpeg','pdf'].map(f=>[f.toUpperCase(),()=>media.exportBoard(board(),f)])
@@ -467,7 +557,7 @@ function setup(){
   button($('zoom'),'−',()=>zoom(z/1.2),'Verkleinern')
   button($('zoom'),'100 %',()=>zoom(1),'Originalgröße').id='percent'
   button($('zoom'),'＋',()=>zoom(z*1.2),'Vergrößern')
-  button($('zoom'),'Einpassen',fit)
+  button($('zoom'),'⛶',fit,'Einpassen (F)')
 }
 try{
   setup()

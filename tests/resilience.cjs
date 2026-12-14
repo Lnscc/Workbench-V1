@@ -16,7 +16,7 @@ test('a large board survives failed writes, offline inference and reload',async 
   })
   await page.goto('http://localhost/')
   await page.locator('dialog.wb-library').getByText('Schließen',{exact:true}).click()
-  await page.locator('#layers button').first().waitFor()
+  await page.locator('#layers button').first().waitFor({state:'attached'})
   const stats=await page.evaluate(async()=>{
     // Uncompressed noise makes a repeatable, nontrivial media fixture.
     const c=document.createElement('canvas')
@@ -49,6 +49,7 @@ test('a large board survives failed writes, offline inference and reload',async 
     heap:performance.memory?.usedJSHeapSize
   }))
   t.diagnostic(JSON.stringify({...stats,...metrics}))
+  await page.locator('#boardsToggle').click()
   await page.locator('#layers button').filter({hasText:'Notiz'}).click()
   await page.getByText('✦ Bildprompt erstellen').click()
   await page.locator('.flow-panel output').filter({hasText:/fetch|network/i}).waitFor({timeout:5000})

@@ -214,7 +214,10 @@ function projectFor(name,b={id:uid(),name:'Board 1',parent:null,items:[]}) {
 }
 
 export function exportProject() {
-  const p = api.project();
+  downloadProject(api.project());
+}
+
+function downloadProject(p) {
   const a = document.createElement('a');
   a.download = p.name.replace(/[^\p{L}\p{N} _.-]/gu,'_') + '.workbench';
   a.href = URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'}));
@@ -304,9 +307,11 @@ function preview(parent,item,label) {
 
 function collection(parent,entries,draw,empty) {
   const controls=bar(parent);
+  controls.classList.add('wb-filters');
   const search=el(controls,'input');
   search.type='search';
   search.placeholder='Name, Ordner oder Tag suchen';
+  search.setAttribute('aria-label',search.placeholder);
   const filter=el(controls,'select');
   filter.setAttribute('aria-label','Ordner');
   el(filter,'option','Alle Ordner').value='';
@@ -340,7 +345,11 @@ function collection(parent,entries,draw,empty) {
 }
 
 function metadata(row,item,update) {
-  button(row,item.fav?'★':'☆',()=>update({fav:!item.fav})).title='Favorit umschalten';
+  const star=button(row,item.fav?'★':'☆',()=>update({fav:!item.fav}));
+  star.title='Favorit umschalten';
+  star.setAttribute('aria-label','Favorit');
+  star.setAttribute('aria-pressed',String(!!item.fav));
+  star.className='wb-star';
   button(row,'Ordner',()=>{
     const value=prompt('Ordner / Unterordner',item.folder||'');
     if (value!==null) return update({folder:value.split('/').map(s=>s.trim()).filter(Boolean).join('/')});
@@ -349,6 +358,7 @@ function metadata(row,item,update) {
 
 export async function library() {
   const d=dialog('Projekte');
+  d.classList.add('wb-projects');
   const row=bar(d);
   button(row,'Neues Projekt',()=>{
     const name=prompt('Projektname')?.trim();
@@ -360,30 +370,40 @@ export async function library() {
   input.hidden=true;
   input.onchange=()=>{ if (input.files[0]) importFile(input.files[0]); input.value=''; };
   button(row,'Importieren',()=>input.click());
-  button(row,'Projekt exportieren',exportProject);
+  d.firstElementChild.insertBefore(row,d.firstElementChild.lastElementChild);
   const current=api.project();
-  if (window.showDirectoryPicker) {
-    button(row,'Projektordner verbinden',async()=>{
-      const handle=await window.showDirectoryPicker({mode:'readwrite'});
-      await pending;
-      await mirror(current,handle);
-      await write([['folders',current.id,handle]]);
-      await library();
-    });
-    const handle=await read('folders',current.id);
-    if (handle) button(row,handle.name+' · Trennen',async()=>{
-      await write([['folders',current.id,undefined]]);
-      await library();
-    });
-  }
   await pending;
+  const folder=window.showDirectoryPicker && await read('folders',current.id);
   const projects=(await read('projects')).filter(p=>p.id!==current.id);
   projects.unshift(current);
   collection(d,projects,(tile,p,render)=>{
     const main=p.id===current.id;
-    preview(tile,p.boards.flatMap(b=>b.items).find(o=>o.src?.startsWith('data:image/')),p.name.slice(0,2));
-    el(tile,'h3',p.name+(main?' · Aktiv':''));
-    el(tile,'small',[p.folder,p.boards.length+' Boards'].filter(Boolean).join(' · '));
+    const open=async()=>{
+      if (!main) await save(current);
+      await activate(p);
+    };
+    const cover=button(tile,'',open);
+    cover.className='wb-cover';
+    cover.setAttribute('aria-label',p.name+' öffnen');
+    const pictures=[];
+    for (const board of p.boards) {
+      for (const item of board.items) {
+        if (item.src?.startsWith('data:image/')) pictures.push(item);
+        if (pictures.length===3) break;
+      }
+      if (pictures.length===3) break;
+    }
+    for (const item of pictures) {
+      const img=el(cover,'img');
+      img.alt='';
+      img.loading='lazy';
+      img.src=item.src;
+    }
+    if (!pictures.length) el(cover,'span',p.name.slice(0,2).toUpperCase(),'wb-initials');
+    if (main) el(cover,'span','Aktiv','wb-badge');
+    const title=el(tile,'div','','wb-title');
+    el(title,'h3',p.name);
+    el(title,'small',[p.folder,p.boards.length===1?'1 Board':p.boards.length+' Boards'].filter(Boolean).join(' · '));
     const actions=bar(tile);
     const change=async patch=>{
       const next={...p,...patch};
@@ -398,15 +418,33 @@ export async function library() {
       }
       render();
     };
-    button(actions,'Öffnen',async()=>{
-      if (!main) await save(current);
-      await activate(p);
-    },true);
-    metadata(actions,p,change);
-    button(actions,'Name',()=>{
+    button(actions,'Öffnen',open,true);
+    const download=button(actions,'Projekt exportieren',()=>downloadProject(p));
+    download.title=p.name+' als .workbench speichern';
+    const more=el(tile,'details','','wb-more');
+    el(more,'summary','Projekt verwalten');
+    const manage=bar(more);
+    metadata(manage,p,change);
+    tile.append(manage.querySelector('.wb-star'));
+    button(manage,'Umbenennen',()=>{
       const name=prompt('Projektname',p.name)?.trim();
       if (name) return change({name});
     });
+    if (main && window.showDirectoryPicker) {
+      const local=bar(tile);
+      local.classList.add('wb-location');
+      button(local,'Projektordner verbinden',async()=>{
+        const handle=await window.showDirectoryPicker({mode:'readwrite'});
+        await pending;
+        await mirror(p,handle);
+        await write([['folders',p.id,handle]]);
+        await library();
+      });
+      if (folder) button(local,folder.name+' · Trennen',async()=>{
+        await write([['folders',p.id,undefined]]);
+        await library();
+      });
+    }
   },'Noch keine Projekte');
 }
 
