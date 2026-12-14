@@ -1,53 +1,60 @@
-.flow-panel {display:grid;min-width:0;gap:10px;font-size:12px;padding:12px 0}
+.flow-panel {display:grid;min-width:0;gap:12px;font-size:13px;padding:4px 0 12px}
 .flow-panel > * {min-width:0}
-.flow-panel strong {font-size:13px}
-.flow-panel label {display:grid;gap:6px;color:var(--muted);font-size:12px}
+#right .flow-panel :is(label,select,textarea) {margin:0}
+#right .flow-panel label,.flow-panel label {display:grid;gap:5px;color:var(--muted);font-size:13px}
 .flow-panel textarea {resize:vertical;min-height:60px}
 .flow-panel :is(select,textarea,button), .flow-dialog button {
-  display:block; min-height:32px; border:1px solid var(--line); background:var(--panel);
-  border-radius:7px; color:var(--text); padding:7px 9px; font:inherit; width:100%; min-width:0;
+  min-height:36px;border:1px solid var(--line);background:var(--panel);
+  border-radius:var(--r);color:var(--text);padding:8px 10px;font:inherit;width:100%;min-width:0
 }
-:is(.flow-panel,.flow-dialog) button {cursor:pointer;white-space:normal}
-:is(.flow-panel,.flow-dialog) button:hover {border-color:var(--accent)}
-:is(.flow-panel,.flow-dialog) button.flow-primary {color:#fff;background:var(--accent)}
+:is(.flow-panel,.flow-dialog) button {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  cursor:pointer;white-space:normal;line-height:1.35
+}
+:is(.flow-panel,.flow-dialog) button:hover {border-color:var(--accent);background:var(--soft)}
+:is(.flow-panel,.flow-dialog) button.flow-primary {
+  color:white;background:var(--accent);min-height:42px;border-color:transparent;font-size:14px;font-weight:600
+}
+:is(.flow-panel,.flow-dialog) button.flow-primary:hover {filter:brightness(.92)}
+.flow-panel button[data-busy=true] {background:var(--soft);border-color:var(--accent);color:var(--accent)}
 .flow-panel button:disabled {opacity:.55;cursor:default}
 .flow-panel small, .flow-panel output,.flow-dialog output {color:var(--muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-line}
-.flow-panel output:empty {display:none}
-.flow-source {display:flex;align-items:center;gap:4px;padding-left:4px}
+.flow-actions output:not(:empty),.flow-dialog output:not(:empty) {display:block;margin-bottom:9px;padding:8px 10px;background:var(--soft);color:var(--text);border-radius:var(--r)}
+.flow-source {display:flex;align-items:center;gap:2px;padding:6px 5px 6px 10px;border-radius:var(--r);background:var(--soft)}
 .flow-source span {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.flow-source button {width:26px;min-height:26px;padding:3px}
-dialog.flow-dialog {width:min(540px,92vw); max-height:84vh; overflow:auto; padding:22px; background:var(--panel);color:var(--text);border-radius:16px;border:1px solid var(--line);font-size:13px;box-shadow:0 12px 52px #09122340}
-.flow-dialog::backdrop {background:#0d183780;backdrop-filter:blur(3px)}
-.flow-dialog header {display:flex;position:static;align-items:center;justify-content:space-between;margin-bottom:16px;height:auto;padding:0;border:none}
-.flow-dialog header button {width:auto}
-.flow-dialog h2 {margin:0;font-size:18px}
-.flow-dialog p {line-height:1.5}
-.flow-dialog output {display:block;margin:10px 0}
-.flow-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px}
-.flow-grid button {text-align:left;min-height:38px}
+:is(.flow-dialog,.flow-panel) button.flow-icon {width:29px;min-height:29px;padding:4px;background:none;border-color:transparent;color:var(--muted)}
+:is(.flow-dialog,.flow-panel) button.flow-icon:hover {background:var(--panel);color:var(--accent);border-color:var(--line)}
+dialog.flow-dialog {
+  width:min(520px,92vw);max-height:85dvh;overflow:auto;padding:22px 24px;
+  background:var(--panel);color:var(--text);border-radius:calc(var(--r) + 10px);
+  border:1px solid var(--line);font-size:14px;box-shadow:0 6px 24px #172a2714,0 24px 72px #172a2726
+}
+.flow-dialog::backdrop {background:#0d283448;backdrop-filter:blur(4px)}
+.flow-dialog header {display:flex;position:static;align-items:center;justify-content:space-between;margin-bottom:15px;height:auto;padding:0;border:none;flex:none}
+.flow-dialog h2 {margin:0;font-size:19px;letter-spacing:-.4px}
+.flow-dialog p {font-size:13px;line-height:1.55;margin:9px 0}
+.flow-account {display:block;position:static;padding:15px;border-radius:var(--r);background:var(--soft)}
+.flow-account p:last-of-type {font-weight:600}
+.flow-services {margin:12px 0;padding:12px 0}
+.flow-services summary {cursor:pointer;font-weight:600}
+.flow-services p {color:var(--muted)}
 .flow-panel :is(button,input,textarea,select):focus-visible,
 .flow-dialog :is(button,input):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
-.flow-panel {font-size:13px}
-.flow-source {padding:5px 6px 5px 9px;border-radius:10px;background:var(--soft)}
-.flow-source button {background:transparent;border-color:transparent;color:var(--accent)}
-dialog.flow-picker[open] {
-  display:flex;flex-direction:column;overflow:hidden;padding:22px 24px 12px;
-  width:min(600px,94vw);max-height:85dvh;border-radius:20px;
-  box-shadow:0 6px 24px #25175814,0 24px 72px #25175821;
-}
-.flow-picker header {flex:none}
-.flow-picker header button {font-size:12px;border:0;color:var(--muted)}
+dialog.flow-picker[open] {display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px;width:min(648px,94vw)}
+.flow-search {position:relative;flex:none}
+.flow-search svg {position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
 .flow-picker input[type=search] {
-  width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:11px;
-  color:var(--text);background:var(--bg);font-size:14px;flex:none
+  width:100%;padding:11px 14px 11px 40px;border:1px solid var(--line);border-radius:var(--r);
+  color:var(--text);background:var(--bg);font-size:14px
 }
 .flow-picker .flow-summary {color:var(--muted);font-size:13px;margin:12px 0 6px}
-.flow-scroll {overflow:auto;overscroll-behavior:contain;padding:0 5px 12px;margin:0 -5px}
+.flow-scroll {overflow:auto;overscroll-behavior:contain;padding:0 5px 12px;margin:0 -5px;scroll-padding:8px}
 .flow-scroll section {display:block;position:static;background:none;padding:0;margin:0}
-.flow-scroll h3 {font-size:14px;color:var(--text);margin:16px 0 8px;letter-spacing:-.2px}
+.flow-scroll h3 {display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);margin:18px 0 8px;letter-spacing:-.2px}
+.flow-scroll h3 svg {color:var(--accent)}
 .flow-scroll section:first-child h3 {margin-top:5px}
-.flow-grid button {border-radius:10px;display:flex;align-items:center;gap:10px;font-size:13px;padding:10px 12px}
-.flow-grid button:before {content:"+";display:grid;place-items:center;flex:none;width:21px;height:21px;border-radius:6px;color:var(--accent);background:var(--soft);font-size:16px}
+.flow-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px}
+.flow-grid button {justify-content:space-between;text-align:left;font-size:13px;padding:9px 11px;min-height:40px}
+.flow-grid button svg {color:var(--accent)}
 .flow-grid button:is(:hover,:focus-visible) {background:var(--soft);border-color:var(--accent)}
-.flow-grid button:is(:hover,:focus-visible):before {background:var(--accent);color:white}
 .flow-picker [hidden] {display:none!important}

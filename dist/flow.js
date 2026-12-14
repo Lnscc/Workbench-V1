@@ -1,3 +1,5 @@
+import {icon} from './icons.js';
+
 /** Only a small text language runs inside a project. No JS, network or filesystem. */
 function bounded(text) {
   if (text.length > 65536) throw Error('Ausgabe über 65.536 Zeichen');
@@ -358,12 +360,20 @@ function button(parent, text, action, primary=false) {
   };
   return b;
 }
+function iconButton(parent, glyph, title, action) {
+  const b=button(parent,'',action);
+  b.className='flow-icon';
+  b.title=title;
+  b.setAttribute('aria-label',title);
+  b.append(icon(glyph,17));
+  return b;
+}
 function dialog(title) {
   const d=el(document.body,'dialog','','flow-dialog');
   d.setAttribute('aria-label',title);
   const header=el(d,'header');
   el(header,'h2',title);
-  button(header,'Schließen',()=>d.close());
+  iconButton(header,'x','Schließen',()=>d.close());
   d.onclose=()=>d.remove();
   d.showModal();
   return d;
@@ -388,9 +398,11 @@ const hasImage = item => item.k === 'image' || item.src?.startsWith('data:image/
 const supportedImage = item => /^data:image\/(png|jpeg|webp);base64,/.test(item.src);
 
 export function create(items=[]) {
-  const d=dialog('Node hinzufügen');
+  const d=dialog('Workflow-Schritt hinzufügen');
   d.classList.add('flow-picker');
-  const search=el(d,'input');
+  const box=el(d,'div','','flow-search');
+  box.append(icon('magnifying-glass',18));
+  const search=el(box,'input');
   search.type='search';
   search.placeholder='Aktion oder Modell suchen';
   search.setAttribute('aria-label',search.placeholder);
@@ -398,9 +410,10 @@ export function create(items=[]) {
   summary.setAttribute('role','status');
   const scroll=el(d,'div','','flow-scroll');
   const sources=items.map(i=>i.id);
-  const sections=categories.map(([group,ops])=>{
+  const glyphs=['image','film-strip','plugs','flow-arrow'];
+  const sections=categories.map(([group,ops],index)=>{
     const section=el(scroll,'section');
-    el(section,'h3',group);
+    el(section,'h3',group).prepend(icon(glyphs[index],18));
     const grid=el(section,'div','','flow-grid');
     const choices=ops.map(op=>{
       const b=button(grid,operations[op],()=>{
@@ -409,6 +422,7 @@ export function create(items=[]) {
         api.select(entry.id);
       });
       b.setAttribute('aria-label',operations[op]);
+      b.append(icon('plus',16));
       b.dataset.search=(group+' '+operations[op]+' '+(
         op==='localVision'?'Bild analysieren Farben Objekte ResNet':
         op==='prompt'?'Text Bildprompt erstellen Qwen':'')).toLocaleLowerCase('de');
@@ -468,13 +482,14 @@ async function planRequest(route,data,signal){
 }
 export function settings() {
   const d=dialog('KI-Verbindungen')
-  el(d,'strong','ChatGPT-Abo · optional')
-  el(d,'p','Zusätzliche Credit-Nutzung in ChatGPT vorab deaktivieren. Die App kann diese Einstellung nicht selbst prüfen. Nur bestätigte Textanfragen verlassen den Rechner.')
-  const status=el(d,'p','Lokalen Status prüfen …')
+  const plan=el(d,'section','','flow-account')
+  el(plan,'strong','ChatGPT-Abo · optional')
+  el(plan,'p','Zusätzliche Credit-Nutzung in ChatGPT vorab deaktivieren. Die App kann diese Einstellung nicht selbst prüfen. Nur bestätigte Textanfragen verlassen den Rechner.')
+  const status=el(plan,'p','Lokalen Status prüfen …')
   planRequest('status').then(({connected})=>{
     status.textContent=connected?'Für diese Sitzung verbunden':'Nicht verbunden'
-    if(connected)button(d,'Lokal abmelden',async()=>{await planRequest('logout',{});d.close()})
-    else button(d,'Mit ChatGPT anmelden',async()=>{
+    if(connected)button(plan,'Lokal abmelden',async()=>{await planRequest('logout',{});d.close()})
+    else button(plan,'Mit ChatGPT anmelden',async()=>{
       if(!confirm('Zusätzliche Credit-Nutzung in ChatGPT deaktiviert? Nur dann fortfahren.'))return
       try{
         const result=await planRequest('start',{creditsDisabled:true})
@@ -484,14 +499,14 @@ export function settings() {
       }catch(e){status.textContent=e.message}
     })
   }).catch(e=>{status.textContent=e.message})
-  el(d,'hr')
-  el(d,'strong','Lokale Modelle')
-  el(d,'p','Qwen für Text, BK-SDM für Bilder, lokale Bildanalyse und Piper für Sprache benötigen jeweils die einmalige Einrichtung laut README.')
-  el(d,'p','Bildprompt nutzt den lokalen Workbench-Dienst /api/prompt. Keine automatische Umschaltung auf kostenpflichtige APIs.');
-  el(d,'p','Ollama · 127.0.0.1:11434 · nur lokal installierte Modelle. Cloud-Modelle sind ausgeschlossen.');
-  el(d,'p','Stable Diffusion WebUI · 127.0.0.1:7860 · API-Modus mit einem lokal geladenen Modell. Nur der eigenen Workbench-Adresse Zugriff erlauben.');
-  el(d,'p','ComfyUI · 127.0.0.1:8188 · je Node einen eigenen lokalen API-Workflow für Video oder Audio auswählen. Jeder Lauf verlangt eine explizite Bestätigung.');
-  el(d,'p','Die Kamerafahrt, Tonfolge, Vergrößerung und Farbauswahl laufen direkt im Browser ohne KI. Externe Modellaufträge können nach dem Abbruch lokal weiterlaufen.');
+  const localGroup=el(d,'details','','flow-services')
+  el(localGroup,'summary','Lokale Dienste und Voraussetzungen')
+  el(localGroup,'p','Qwen für Text, BK-SDM für Bilder, lokale Bildanalyse und Piper für Sprache benötigen jeweils die einmalige Einrichtung laut README.')
+  el(localGroup,'p','Bildprompt nutzt den lokalen Workbench-Dienst /api/prompt. Keine automatische Umschaltung auf kostenpflichtige APIs.');
+  el(localGroup,'p','Ollama · 127.0.0.1:11434 · nur lokal installierte Modelle. Cloud-Modelle sind ausgeschlossen.');
+  el(localGroup,'p','Stable Diffusion WebUI · 127.0.0.1:7860 · API-Modus mit einem lokal geladenen Modell. Nur der eigenen Workbench-Adresse Zugriff erlauben.');
+  el(localGroup,'p','ComfyUI · 127.0.0.1:8188 · je Node einen eigenen lokalen API-Workflow für Video oder Audio auswählen. Jeder Lauf verlangt eine explizite Bestätigung.');
+  el(localGroup,'p','Die Kamerafahrt, Tonfolge, Vergrößerung und Farbauswahl laufen direkt im Browser ohne KI. Externe Modellaufträge können nach dem Abbruch lokal weiterlaufen.');
   const report=el(d,'output');
   button(d,'Lokale Dienste prüfen',async b=>{
     b.disabled=true;
@@ -591,13 +606,20 @@ export function properties(container,n) {
     if(n.mode==='auto' && approved.has(n) && !patch.mode)
       scheduled.set(n,setTimeout(()=>{if(all().includes(n)&&pending.has(n))run(n)},450));
   };
-  el(part,'strong',operations[n.op]||'Workflow');
   select(part,'Ausführung',Object.entries(modes),n.mode||'confirm',mode=>update({mode}));
   if(n.op==='plan')part.querySelector('option[value="auto"]')?.remove()
   if(n.mode==='auto' && !approved.has(n) && n.op!=='plan')
     button(part,'Automatik für Sitzung aktivieren',()=>update({mode:'auto'}));
-  const output=el(part,'output');
-  const play=button(part,'Ausführen',()=>{
+  const actions=document.createElement('div');
+  actions.className='flow-actions';
+  const output=el(actions,'output');
+  const labelByOp={
+    localVision:'Bild analysieren',vision:'Bild analysieren',prompt:'Bildprompt erstellen',
+    localImage:'Bild erzeugen',localEdit:'Bild bearbeiten',sequence:'Sequenz erzeugen',
+    speech:'Sprache erzeugen',audio:'Tonfolge erzeugen',video:'Kamerafahrt erzeugen',
+    cutout:'Farbe entfernen',upscale:'Bild vergrößern',plan:'Text anfragen'
+  };
+  const play=button(actions,'Ausführen',()=>{
     if(running.has(n))running.get(n).abort();
     else {
       for (const input of part.querySelectorAll('textarea')) n[input.name]=input.value;
@@ -608,12 +630,16 @@ export function properties(container,n) {
   play.onmousedown=e=>{if(part.contains(document.activeElement))e.preventDefault()};
   const render=()=>{
     play.disabled=n.mode==='locked';
-    play.textContent=running.has(n)?'Abbrechen':n.mode==='locked'?'Gesperrt':pending.has(n)&&n.mode==='confirm'?'Übernehmen & ausführen':'Ausführen';
+    const busy=running.has(n);
+    const label=busy?'Abbrechen':play.disabled?'Gesperrt':
+      pending.has(n)&&n.mode==='confirm'?'Übernehmen & ausführen':labelByOp[n.op]||'Ausführen';
+    play.replaceChildren(icon(busy?'stop':play.disabled?'lock':'play',17),document.createTextNode(label));
+    play.dataset.busy=String(busy);
     output.textContent=n.mode==='locked'?'Ergebnis eingefroren':feedback.get(n)||'';
   };
   refreshers.set(n,render);
   render();
-  if(n.mode==='locked')return;
+  if(n.mode==='locked'){part.append(actions);return;}
 
   const sources=Array.isArray(n.inputs)?n.inputs:[];
   sources.forEach((id,index)=>{
@@ -621,18 +647,16 @@ export function properties(container,n) {
     const label=el(row,'span',(index+1)+' · '+(options.find(o=>o[0]===id)?.[1]||'Fehlende Quelle'));
     label.title=label.textContent;
     if(api.jump && table.has(id)){
-      const jump=button(row,'↗',()=>api.jump(id));
-      jump.title='Zur Quelle springen';
-      jump.setAttribute('aria-label','Quelle öffnen · '+label.textContent);
+      iconButton(row,'arrow-square-out','Quelle öffnen · '+label.textContent,()=>api.jump(id));
     }
-    if(index)button(row,'↑',()=>{
+    if(index)iconButton(row,'arrow-up','Nach oben',()=>{
       const inputs=[...sources];
       inputs.splice(index-1,0,...inputs.splice(index,1));
       update({inputs});
-    }).title='Nach oben';
-    button(row,'×',()=>update({inputs:sources.filter((_,i)=>i!==index)})).title='Eingabe lösen';
+    });
+    iconButton(row,'x','Eingabe lösen',()=>update({inputs:sources.filter((_,i)=>i!==index)}));
   });
-  const control=select(part,'Eingaben',[['','+ Quelle verbinden'],...options.filter(([id])=>!sources.includes(id))],'',id=>{
+  const control=select(part,'Eingaben',[['','Quelle verbinden'],...options.filter(([id])=>!sources.includes(id))],'',id=>{
     if(!id)return;
     if(wouldCycle(all(),n.id,id)){
       control.value='';
@@ -694,7 +718,9 @@ export function properties(container,n) {
       const matches=[];
       for(const model of names) if(await checkModel(model,n.op==='vision',signal))matches.push([model,model]);
       if(!matches.length)throw Error('Keine passenden lokalen Modelle');
-      select(part,'Modell',[['','Auswählen'],...matches],n.model||'',model=>update({model}));
+      const model=select(part,'Modell',[['','Auswählen'],...matches],n.model||'',model=>update({model}));
+      actions.before(model.parentElement);
     });
   }
+  part.append(actions);
 }

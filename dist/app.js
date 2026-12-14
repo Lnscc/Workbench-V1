@@ -1,3 +1,4 @@
+import {icon} from './icons.js'
 import * as storage from './storage.js'
 import * as flow from './flow.js'
 import * as media from './media.js'
@@ -29,16 +30,28 @@ function guard(fn){
 function button(parent,label,fn,title=label){
   const b=el('button',parent,label)
   b.title=title
+  const glyph={'Schließen':'x','Tab schließen':'x','Rückgängig':'arrow-u-up-left','Wiederholen':'arrow-u-up-right','Einstellungen und KI':'gear-six','Verkleinern':'minus','Vergrößern':'plus','Einpassen (F)':'corners-out'}[title]
+  if(!label && typeof glyph==='string'){
+    b.ariaLabel=title
+    b.append(icon(glyph,19))
+    b.className='icon-button'
+  }
   b.onclick=guard(fn)
   return b
 }
 function menu(title,items){
   const d=el('dialog',document.body)
   d.className='palette-menu'
-  el('h2',d,title)
-  for(const [label,action] of items)button(d,label,()=>{d.close();return action()})
-  el('hr',d)
-  button(d,'Schließen',()=>d.close())
+  const heading=el('div',d)
+  heading.className='menu-title'
+  el('h2',heading,title)
+  button(heading,'',()=>d.close(),'Schließen')
+  for(const [label,action] of items){
+    const option=button(d,label,()=>{d.close();return action()})
+    const symbols=new Map([['PNG','file-image'],['JPEG','file-image'],['PDF','file-pdf'],['Projekt (.workbench)','folder'],['Dateien importieren','upload-simple'],['Projektmedien','image'],['Löschen','trash']])
+    option.prepend(icon(symbols.get(label)||'plus'))
+  }
+
   d.onclose=()=>d.remove()
   d.showModal()
   return d
@@ -113,11 +126,22 @@ function select(id,multi=false){
   properties()
 }
 function add(data){
-  const offset=(board().items.length%5)*16
   const i={w:270,h:190,...data,id:uid()}
-  i.x=Math.round((usableWidth()/2-x)/z-i.w/2+offset)
-  i.y=Math.round((view.clientHeight/2-y)/z-i.h/2+offset)
-  board().items.push(i)
+  const items=board().items
+  const cx=(usableWidth()/2-x)/z-i.w/2,cy=(view.clientHeight/2-y)/z-i.h/2
+  // Test open slots alongside existing cards, nearest to the viewport centre first.
+  const gap=40
+  const slots=[{x:cx,y:cy}]
+  for(const a of items){
+    slots.push({x:a.x+a.w+gap,y:a.y},{x:a.x-i.w-gap,y:a.y},
+      {x:a.x,y:a.y+a.h+gap},{x:a.x,y:a.y-i.h-gap})
+  }
+  slots.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy))
+  const slot=slots.find(q=>items.every(a=>q.x+i.w+16<=a.x||q.x>=a.x+a.w+16||q.y+i.h+16<=a.y||q.y>=a.y+a.h+16))
+  i.x=Math.round(slot.x)
+  i.y=Math.round(slot.y)
+  items.push(i)
+  if(x+i.x*z<16||x+(i.x+i.w)*z>usableWidth()-16||y+i.y*z<topInset()||y+(i.y+i.h)*z>view.clientHeight-bottomInset())fit()
   selected=new Set([i.id])
   change()
   return i
@@ -171,13 +195,14 @@ function overview(){
     const row=el('div',d)
     button(row,b.name,()=>{d.close();activate(b.id)})
     const sources=new Set(b.items.flatMap(i=>[...(i.inputs||[]).map(id=>owners.get(id)),p.boards.find(a=>a.id===i.boardId)]).filter(a=>a&&a!==b))
-    for(const source of sources)button(row,'← '+source.name,()=>{d.close();activate(source.id)})
+    for(const source of sources)button(row,source.name,()=>{d.close();activate(source.id)}).prepend(icon('arrow-left'))
   }
 }
 function transform(){
   world.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'
   view.style.backgroundPosition=x+'px '+y+'px'
-  view.style.backgroundSize=24*z+'px '+24*z+'px'
+  const pitch=24*z*2**Math.max(0,Math.ceil(Math.log2(.6/z)))
+  view.style.backgroundSize=pitch+'px '+pitch+'px'
   $('percent').textContent=Math.round(z*100)+' %'
 }
 function zoom(scale,px=view.clientWidth/2,py=view.clientHeight/2){
@@ -185,14 +210,19 @@ function zoom(scale,px=view.clientWidth/2,py=view.clientHeight/2){
   x=px-(px-x)*next/z;y=py-(py-y)*next/z;z=next
   transform()
 }
-function usableWidth(){return view.clientWidth-(view.clientWidth>=900?326:0)}
+function usableWidth(){return view.clientWidth-(view.clientWidth>=700?326:0)}
+function bottomInset(){
+  return 96+(view.clientWidth<700?Math.min(view.clientHeight*.32,260):0)
+}
+function topInset(){return $('tools').getBoundingClientRect().bottom+36}
 function fit(){
   const items=board().items
   if(!items.length){x=0;y=0;z=1;transform();return}
+  const leftInset=!$('left').hidden && view.clientWidth>=1000?326:0
   const l=Math.min(...items.map(i=>i.x)),t=Math.min(...items.map(i=>i.y))
   const w=Math.max(...items.map(i=>i.x+i.w))-l,h=Math.max(...items.map(i=>i.y+i.h))-t
-  z=Math.max(.01,Math.min(1.5,(usableWidth()-70)/w,(view.clientHeight-240)/h))
-  x=(usableWidth()-w*z)/2-l*z;y=(view.clientHeight-h*z)/2-t*z
+  z=Math.max(.01,Math.min(1.5,(usableWidth()-leftInset-70)/w,(view.clientHeight-topInset()-bottomInset())/h))
+  x=(usableWidth()+leftInset-w*z)/2-l*z;y=(view.clientHeight+topInset()-bottomInset()-h*z)/2-t*z
   transform()
 }
 function position(e,i){
@@ -230,8 +260,13 @@ function highlight(){
 }
 function render(){
   const b=board()
-  $('project').textContent=p.name
-  $('boardsToggle').textContent='▱  '+b.name+'  ⌄'
+  $('project').replaceChildren()
+  el('span',$('project'),p.name)
+  $('project').append(icon('caret-down',14))
+  $('project').title='Projektbibliothek · '+p.name
+  $('boardsToggle').replaceChildren(icon('stack'))
+  el('span',$('boardsToggle'),b.name)
+  $('boardsToggle').append(icon('caret-down',14))
   $('boardsToggle').title='Boards und Ebenen'
   $('boards').replaceChildren()
   $('tabs').replaceChildren()
@@ -241,15 +276,16 @@ function render(){
   const tree=p.boards.filter(a=>!a.parent).map(a=>[a,0])
   while(tree.length){
     const [a,depth]=tree.shift()
-    const btn=button($('boards'),(depth?'↳ ':'◇ ')+a.name,()=>activate(a.id))
+    const btn=button($('boards'),a.name,()=>activate(a.id))
+    btn.prepend(icon(depth?'arrow-bend-down-right':'squares-four',16))
     btn.style.paddingLeft=8+Math.min(5,depth)*10+'px'
     btn.classList.toggle('active',a===b)
     tree.unshift(...p.boards.filter(child=>child.parent===a.id).map(child=>[child,depth+1]))
   }
-  for(const id of tabs){
+  if(tabs.length>1)for(const id of tabs){
     const a=p.boards.find(o=>o.id===id)
     button($('tabs'),a.name,()=>activate(id)).classList.toggle('active',a===b)
-    if(tabs.length>1)button($('tabs'),'×',()=>{
+    if(tabs.length>1)button($('tabs'),'',()=>{
       tabs=tabs.filter(key=>key!==id)
       a===b?activate(tabs.at(-1)):render()
     },'Tab schließen')
@@ -258,14 +294,26 @@ function render(){
     const card=el('div',world)
     card.dataset.item=i.id;card.className='card'
     position(card,i)
-    if(i.k==='ref')button(card,'↗ '+i.t,()=>activate(i.boardId))
+    if(i.k==='ref')button(card,i.t,()=>activate(i.boardId)).prepend(icon('arrow-square-out'))
     else media.render(card,i,mediaApi)
-    if(i.fav||i.comments?.length)el('span',card,(i.fav?'★ ':'')+(i.comments?.length?'◌ '+i.comments.length:'')).className='badge'
+    if(i.fav||i.comments?.length){
+      const badge=el('span',card)
+      badge.className='badge'
+      if(i.fav)badge.append(icon('star-fill',14))
+      if(i.comments?.length)badge.append(icon('chat-circle',14),String(i.comments.length))
+    }
     if(i.k==='node'){
-      const label=el('span',card,'✦ '+nameOf(i))
+      if(!i.src&&!i.body){
+        const root=card.querySelector('.wm-root')
+        if(root)root.replaceChildren(icon('flow-arrow',24),i.inputs?.length?'Bereit zum Ausführen':'Eingaben konfigurieren')
+      }
+      const label=el('span',card,nameOf(i))
+      label.prepend(icon('flow-arrow',16))
       label.className='node-title'
     }
-    const layer=button($('layers'),(i.k==='node'?'✦ ':i.group?'▦ ':'▫ ')+nameOf(i),e=>{select(i.id,e.shiftKey);drawer(false)})
+    const layer=button($('layers'),nameOf(i),e=>{select(i.id,e.shiftKey);drawer(false)})
+    const symbol={node:'flow-arrow',note:'note',image:'image',color:'palette',video:'film-strip',audio:'music-note',draw:'pencil-simple',text:'text-t',shape:'shapes'}
+    layer.prepend(icon(i.group?'stack':symbol[i.k]||'rectangle',16))
     layer.dataset.item=i.id
     $('layers').prepend(layer)
   }
@@ -291,7 +339,7 @@ function properties(){
   const head=el('div',right)
   head.className='is-head'
   el('strong',head,i?(list.length>1?'Auswahl':({image:'Bild',node:'Workflow',ref:'Board'}[i.k]||media.types[i.k]||i.k)):'Einstellungen')
-  button(head,'×',()=>select(null),'Schließen')
+  button(head,'',()=>select(null),'Schließen')
   if(!i){
     el('h2',right,'Arbeitsfläche')
     el('p',right,board().name)
@@ -329,12 +377,18 @@ function properties(){
     link.href='legacy.html';link.target='_blank'
     return
   }
-  el('h2',right,list.length===1?nameOf(i):list.length+' ausgewählt')
-  button(right,'✦ '+flow.quickLabel(list),()=>flow.quick(list)).className='primary'
+  if(list.length!==1||['image','node','ref'].includes(i.k))el('h2',right,list.length===1?nameOf(i):list.length+' ausgewählt')
+  function quick(){
+    const b=button(right,flow.quickLabel(list),()=>flow.quick(list))
+    b.prepend(icon('sparkle'))
+    b.className=i.k==='image'?'primary':'secondary'
+  }
+  if(i.k==='image'||list.length>1)quick()
   if(list.length===1){
     if(i.k==='image')palette(i)
     if(i.k==='node')flow.properties(right,i)
     else if(i.k!=='ref')media.properties(right,i,mediaApi)
+    if(!['node','image','ref'].includes(i.k))quick()
     const row=el('div',right);row.className='row'
     for(const [key,title] of [['x','X'],['y','Y'],['w','Breite'],['h','Höhe']]){
       const lab=el('label',row,title)
@@ -342,7 +396,10 @@ function properties(){
       const n=el('input',lab);n.type='number';n.value=Math.round(i[key])
       n.onchange=()=>{if(Number.isFinite(n.valueAsNumber)){i[key]=Math.max('wh'.includes(key)?30:-100000,Math.min(100000,n.valueAsNumber));change()}}
     }
-    button(right,i.fav?'★ Favorit entfernen':'☆ Als Favorit markieren',()=>{i.fav=!i.fav;change()})
+    const fav=button(head,'',()=>{i.fav=!i.fav;change()},i.fav?'Favorit entfernen':'Als Favorit markieren')
+    fav.ariaLabel=fav.title
+    fav.append(icon(i.fav?'star-fill':'star'))
+    head.insertBefore(fav,head.querySelector('.icon-button'))
     for(const c of i.comments||[])el('p',right,c)
     button(right,'Kommentar hinzufügen',()=>{
       const text=prompt('Kommentar')?.trim()
@@ -374,10 +431,14 @@ function properties(){
     const [left,top]=row.children
     details.append(fields,left,top)
     while(row.nextElementSibling!==details)details.append(row.nextElementSibling)
-    const fav=details.querySelector('button')
-    fav.title=fav.textContent
-    fav.textContent=i.fav?'★':'☆'
-    head.insertBefore(fav,head.lastChild)
+  }else if(list.length===1){
+    const row=right.querySelector(':scope > .row')
+    const more=el('details',right)
+    more.dataset.image=i.id
+    more.open=expanded===i.id
+    el('summary',more,'Position und Größe')
+    row.before(more)
+    more.append(row)
   }
 }
 function brief(){
@@ -449,7 +510,7 @@ view.oncontextmenu=e=>{
   e.preventDefault()
   const id=card.dataset.item
   if(!selected.has(id))select(id)
-  menu('Auswahl',[['✦ '+flow.quickLabel(chosen()),()=>flow.quick(chosen())],['Löschen',remove]])
+  menu('Auswahl',[[flow.quickLabel(chosen()),()=>flow.quick(chosen())],['Löschen',remove]])
 }
 view.onwheel=e=>{
   e.preventDefault()
@@ -479,6 +540,7 @@ document.onkeydown=e=>{
   else if(e.key==='f'&&!mod)fit()
 }
 function drawer(show){
+  if(show===!$('left').hidden)return
   $('left').hidden=!show
   $('boardsToggle').setAttribute('aria-expanded',String(show))
 }
@@ -517,6 +579,8 @@ function setup(){
   document.documentElement.dataset.theme=localStorage.getItem('theme')||'Minimal'
   $('platform').textContent=location.search.includes('desktop')?'Windows · Vorschau':'Web · Vorschau'
   $('project').onclick=guard(()=>storage.library())
+  $('newboard').append(icon('plus',19))
+  $('newboard').ariaLabel='Neues Board'
   $('newboard').onclick=()=>newBoard()
   $('assets').onclick=guard(()=>storage.assets())
   button($('boardTools'),'Übersicht',overview)
@@ -530,22 +594,22 @@ function setup(){
   const files=()=>$('files').click()
   function tool(label,path,fn){
     const b=button(tools,label,fn)
-    b.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>')
+    b.prepend(icon(path,22))
     return b
   }
-  tool('Auswahl','M4 3l16 9-7 1-3 7z',()=>select(null)).className='primary'
-  tool('Medien','M3 4h18v16H3z M3 16l5-6 5 6 3-3 5 5 M16 9h.1',()=>menu('Medien',[['Dateien importieren',files],['Projektmedien',()=>storage.assets()]]))
-  tool('Notiz','M4 3h16v12l-6 6H4z M14 21v-6h6 M8 8h8 M8 12h4',note)
-  tool('Text','M4 7V4h16v3 M12 4v16 M8 20h8',()=>add(media.make('text')))
-  tool('Zeichnen','M3 21l1-5L17 3l4 4L8 20z M14 6l4 4',()=>add(media.make('draw')))
-  tool('Formen','M3 3h12v12H3z M15 9a6 6 0 1 1-6 6',()=>menu('Formen und Elemente',Object.entries(media.types).map(([k,t])=>[t,()=>add(media.make(k))])))
-  tool('Workflow','M2 3h7v6H2z M15 15h7v6h-7z M9 6h3v12h3',()=>flow.create())
+  tool('Auswahl','cursor',()=>select(null)).className='primary'
+  tool('Medien','image',()=>menu('Medien',[['Dateien importieren',files],['Projektmedien',()=>storage.assets()]]))
+  tool('Notiz','note',note)
+  tool('Text','text-t',()=>add(media.make('text')))
+  tool('Zeichnen','pencil-simple',()=>add(media.make('draw')))
+  tool('Formen','shapes',()=>menu('Formen und Elemente',Object.entries(media.types).map(([k,t])=>[t,()=>add(media.make(k))])))
+  tool('Workflow','flow-arrow',()=>flow.create())
   button($('empty'),'Medien importieren',files).className='primary'
   button($('empty'),'Notiz schreiben',note)
   const actions=$('actions')
-  button(actions,'↶',()=>restore(past,future),'Rückgängig').id='undo'
-  button(actions,'↷',()=>restore(future,past),'Wiederholen').id='redo'
-  button(actions,'⚙',()=>{
+  button(actions,'',()=>restore(past,future),'Rückgängig').id='undo'
+  button(actions,'',()=>restore(future,past),'Wiederholen').id='redo'
+  button(actions,'',()=>{
     const show=right.hidden||selected.size
     select(null)
     right.hidden=!show
@@ -554,16 +618,22 @@ function setup(){
     ['Projekt (.workbench)',()=>storage.exportProject()],
     ...['png','jpeg','pdf'].map(f=>[f.toUpperCase(),()=>media.exportBoard(board(),f)])
   ])).className='primary'
-  button($('zoom'),'−',()=>zoom(z/1.2),'Verkleinern')
+  actions.lastChild.prepend(icon('upload-simple'))
+  button($('zoom'),'',()=>zoom(z/1.2),'Verkleinern')
   button($('zoom'),'100 %',()=>zoom(1),'Originalgröße').id='percent'
-  button($('zoom'),'＋',()=>zoom(z*1.2),'Vergrößern')
-  button($('zoom'),'⛶',fit,'Einpassen (F)')
+  button($('zoom'),'',()=>zoom(z*1.2),'Vergrößern')
+  button($('zoom'),'',fit,'Einpassen (F)')
 }
 try{
   setup()
   flow.init(api)
   open(await storage.init(api))
   $('state').textContent='Bereit'
+  let lastSize=[innerWidth,innerHeight].join()
+  window.addEventListener('resize',()=>{
+    const size=[innerWidth,innerHeight].join()
+    if(size!==lastSize && !drag){lastSize=size;fit()}
+  })
   const result=new URLSearchParams(location.search).get('plan')
   if(!result && performance.getEntriesByType('navigation')[0]?.type==='navigate'){
     await storage.library()

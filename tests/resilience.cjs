@@ -51,7 +51,7 @@ test('a large board survives failed writes, offline inference and reload',async 
   t.diagnostic(JSON.stringify({...stats,...metrics}))
   await page.locator('#boardsToggle').click()
   await page.locator('#layers button').filter({hasText:'Notiz'}).click()
-  await page.getByText('✦ Bildprompt erstellen').click()
+  await page.getByText('Bildprompt erstellen').click()
   await page.locator('.flow-panel output').filter({hasText:/fetch|network/i}).waitFor({timeout:5000})
   await page.getByText('Lokal gespeichert',{exact:true}).waitFor()
   await page.evaluate(()=>{

@@ -41,7 +41,7 @@ test('browser runs logic, cancels and preserves outputs; no imported automation'
   const calls=[];
   await page.route('**/*',route=>{
     const routePath=new URL(route.request().url()).pathname;
-    if(routePath==='/flow.js')return route.fulfill({path:path.join(__dirname,'../dist/flow.js')});
+    if(['/flow.js','/icons.js'].includes(routePath))return route.fulfill({path:path.join(__dirname,'../dist',routePath)});
     if(routePath==='/')return route.fulfill({contentType:'text/html',body:'<body><aside></aside></body>'});
     calls.push(routePath);
     return route.fulfill({status:429,body:'limited'});

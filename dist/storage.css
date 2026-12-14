@@ -1,3 +1,5 @@
+dialog.wb-library[data-columns="1"] {width:min(572px,94vw)}
+dialog.wb-library[data-columns="2"],dialog.wb-history {width:min(708px,94vw)}
 dialog.wb-library {
   color:var(--text,CanvasText); background:var(--bg,Canvas); width:min(896px,94vw);
   max-height:88dvh; border:1px solid var(--line,#83889555); padding:clamp(12px,2.1vw,24px);
@@ -27,10 +29,15 @@ dialog.wb-library {
   padding:10px;border-radius:16px;
 }
 .wb-library .wb-filters {padding:7px 13px 7px 8px;gap:12px}
-.wb-library .wb-filters input[type=search] {flex:1;min-width:132px;background:var(--bg);border-color:transparent}
+.wb-library .wb-search {display:flex;flex:1;min-width:156px;align-items:center;background:var(--bg);border-radius:11px;padding-left:9px;color:var(--muted)}
+.wb-library .wb-search input[type=search] {flex:1;min-width:0;background:transparent;color:var(--text);border-color:transparent}
+.wb-library .wb-search input[type=search]::placeholder {color:var(--muted)}
+.wb-library button:not(.wb-cover) {display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%}
+.wb-library svg {flex:none}
+.wb-library button[hidden] {display:none}
 .wb-library .wb-filters label {display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
 .wb-library .wb-filters input[type=checkbox] {margin:0;min-height:0;accent-color:var(--accent)}
-.wb-library .wb-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(248px,100%),1fr));gap:14px;align-items:start}
+.wb-library .wb-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(248px,100%),1fr));gap:14px;align-items:start}
 .wb-library .wb-tile {position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;overflow-wrap:anywhere}
 .wb-library .wb-tile .wb-bar {margin:0;gap:6px}
 .wb-library .wb-tile button {padding:6px 9px}
@@ -41,14 +48,25 @@ dialog.wb-library {
 .wb-library .wb-error {color:#dc5343;margin:6px 0}
 .wb-library .wb-error:empty {display:none}
 .wb-library .wb-empty {padding:32px 0;grid-column:1/-1;text-align:center}
-.wb-library .wb-star {font-size:18px;line-height:1}
+.wb-library .wb-star {font-size:11px;line-height:1}
+.wb-library .wb-star:has(svg) {font-size:0;gap:0;min-width:34px}
+.wb-library .wb-star[aria-pressed=true] svg path {fill:currentColor}
 .wb-library .wb-star[aria-pressed=true] {color:var(--accent)}
 .wb-projects .wb-tile .wb-cover {
   padding:0;width:100%;height:144px;display:grid;position:relative;overflow:hidden;
-  grid-template-rows:1fr 1fr;grid-auto-columns:1fr;gap:3px;background:var(--soft,#edf1fa);border:none;
+  grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);gap:3px;background:var(--soft,#edf1fa);border:none;
 }
 .wb-cover img {height:100%;width:100%;min-height:0;min-width:0;object-fit:cover}
-.wb-cover :is(img:first-child,img:nth-child(2):last-of-type) {grid-row:1/3}
+.wb-projects .wb-cover[data-images="2"],.wb-projects .wb-cover[data-images="3"] {grid-template-columns:repeat(2,minmax(0,1fr))}
+.wb-projects .wb-cover[data-images="3"] {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.wb-cover img:first-of-type {grid-area:1/1/3/2}
+.wb-cover img:nth-of-type(2) {grid-area:1/2/3/3}
+.wb-cover[data-images="3"] img:nth-of-type(2) {grid-row:1/2}
+.wb-cover img:nth-of-type(3) {grid-area:2/2/3/3}
+.wb-projects[data-columns="1"] .wb-grid {grid-template-columns:minmax(0,1fr)}
+.wb-projects[data-columns="1"] .wb-tile .wb-cover {height:clamp(145px,26dvh,230px)}
+.wb-projects[data-columns="1"] .wb-title h3 {font-size:18px}
+.wb-projects[data-columns="1"] .wb-title {display:flex;gap:10px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
 .wb-cover .wb-initials {display:grid;place-items:center;grid-row:1/3;font-weight:600;font-size:32px;letter-spacing:-1px}
 .wb-cover .wb-badge {position:absolute;top:9px;left:9px;background:#132238c9;color:white;font-size:11px;padding:4px 10px;border-radius:20px}
 .wb-projects .wb-tile>.wb-star {position:absolute;top:18px;right:18px;border-radius:50%;width:34px;height:34px;padding:0;box-shadow:var(--island-shadow)}
@@ -58,8 +76,18 @@ dialog.wb-library {
 .wb-projects .wb-more[open] summary {margin-bottom:8px}
 .wb-projects .wb-location {padding-top:8px;border-top:1px solid var(--line)}
 .wb-projects .wb-location button {font-size:12px;padding:4px 3px;min-height:24px;border:0;color:var(--muted)}
+dialog.wb-entry,dialog.wb-import {width:min(492px,94vw);background:var(--panel)}
+.wb-entry label {display:block;font-weight:600;font-size:16px}
+.wb-entry label input {display:block;width:100%;margin:12px 0 18px;font-weight:400;font-size:15px}
+.wb-library.wb-entry .wb-bar {justify-content:flex-end;margin-bottom:0}
+.wb-library.wb-import p {overflow-wrap:anywhere;margin-bottom:16px}
+.wb-library .wb-version {border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px;box-shadow:var(--island-shadow);margin-bottom:8px}
+.wb-version h3 {flex:1;min-width:95px}
+.wb-version small {color:var(--muted)}
+.wb-library .wb-tile button {white-space:normal;overflow-wrap:anywhere}
+.wb-library .wb-filters select {max-width:40%}
 @media(max-width:540px){
   .wb-projects>.wb-bar:first-child>.wb-bar {order:1;width:100%}
   .wb-projects>.wb-bar:first-child>.wb-bar button {flex:auto}
-  .wb-library .wb-filters input[type=search] {flex-basis:100%}
+  .wb-library .wb-search {flex-basis:100%}
 }

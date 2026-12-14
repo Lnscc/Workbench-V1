@@ -232,10 +232,59 @@ function el(parent,tag,text='',cls='') {
   parent.append(node);
   return node;
 }
+// The standalone storage tests only serve this module. Keep text labels usable
+// even when the shared icon set cannot be loaded.
+const glyphs = import('./icons.js').catch(() => null);
+function decorate(node,name,size=16) {
+  glyphs.then(module => {
+    if (module && node.isConnected) node.prepend(module.icon(name,size));
+  });
+}
+const actionsByLabel=new Map([
+  ['Neues Projekt','plus'],['Importieren','upload-simple'],['Projekt exportieren','download-simple'],
+  ['Projektordner verbinden','folder'],['Ordner','folder'],['Umbenennen','pencil-simple'],
+  ['Wiederherstellen','clock-counter-clockwise'],['Speicherpunkt setzen','plus'],
+  ['Schließen','x'],['Einfügen','plus'],['Favorit','star']
+]);
+
+function ask(title,initial='',allowEmpty=false) {
+  const d=el(document.body,'dialog','','wb-library wb-entry');
+  d.setAttribute('aria-label',title);
+  const form=el(d,'form');
+  form.method='dialog';
+  const label=el(form,'label',title);
+  const field=el(label,'input');
+  field.value=initial;
+  field.required=!allowEmpty;
+  field.maxLength=180;
+  field.oninput=()=>field.setCustomValidity('');
+  const actions=bar(form);
+  const cancel=el(actions,'button','Abbrechen');
+  cancel.type='button';
+  cancel.onclick=()=>d.close();
+  el(actions,'button','Bestätigen','wb-main').value='ok';
+  form.onsubmit=e=>{
+    if (!allowEmpty && !field.value.trim()) {
+      e.preventDefault();
+      field.setCustomValidity('Bitte einen Namen eingeben.');
+      field.reportValidity();
+    }
+  };
+  return new Promise(resolve=>{
+    d.onclose=()=>{
+      resolve(d.returnValue==='ok'?field.value.trim():null);
+      d.remove();
+    };
+    d.showModal();
+    field.select();
+  });
+}
+
 function bar(parent) { return el(parent,'div','','wb-bar'); }
 function button(parent,text,fn,major=false) {
   const node=el(parent,'button',text,major?'wb-main':'');
   node.type='button';
+  if (actionsByLabel.has(text)) decorate(node,actionsByLabel.get(text));
   node.onclick=async () => {
     node.disabled=true;
     try { await fn(); }
@@ -282,6 +331,7 @@ export async function importFile(file) {
     const b=await convertLegacy(data);
     const fresh=validate(projectFor(b.name,b));
     const d=dialog('Board importieren');
+    d.classList.add('wb-import');
     el(d,'p',b.name+' · '+b.items.length+' Elemente');
     const row=bar(d);
     button(row,'Zum aktuellen Projekt hinzufügen',async()=>{
@@ -308,7 +358,9 @@ function preview(parent,item,label) {
 function collection(parent,entries,draw,empty) {
   const controls=bar(parent);
   controls.classList.add('wb-filters');
-  const search=el(controls,'input');
+  const field=el(controls,'div','','wb-search');
+  decorate(field,'magnifying-glass',18);
+  const search=el(field,'input');
   search.type='search';
   search.placeholder='Name, Ordner oder Tag suchen';
   search.setAttribute('aria-label',search.placeholder);
@@ -345,13 +397,13 @@ function collection(parent,entries,draw,empty) {
 }
 
 function metadata(row,item,update) {
-  const star=button(row,item.fav?'★':'☆',()=>update({fav:!item.fav}));
+  const star=button(row,'Favorit',()=>update({fav:!item.fav}));
   star.title='Favorit umschalten';
   star.setAttribute('aria-label','Favorit');
   star.setAttribute('aria-pressed',String(!!item.fav));
   star.className='wb-star';
-  button(row,'Ordner',()=>{
-    const value=prompt('Ordner / Unterordner',item.folder||'');
+  button(row,'Ordner',async()=>{
+    const value=await ask('Ordner / Unterordner',item.folder||'',true);
     if (value!==null) return update({folder:value.split('/').map(s=>s.trim()).filter(Boolean).join('/')});
   });
 }
@@ -360,8 +412,8 @@ export async function library() {
   const d=dialog('Projekte');
   d.classList.add('wb-projects');
   const row=bar(d);
-  button(row,'Neues Projekt',()=>{
-    const name=prompt('Projektname')?.trim();
+  button(row,'Neues Projekt',async()=>{
+    const name=await ask('Projektname');
     if (name) return activate(projectFor(name),'Neues Projekt');
   },true);
   const input=el(row,'input');
@@ -376,6 +428,7 @@ export async function library() {
   const folder=window.showDirectoryPicker && await read('folders',current.id);
   const projects=(await read('projects')).filter(p=>p.id!==current.id);
   projects.unshift(current);
+  d.dataset.columns=Math.min(projects.length,3);
   collection(d,projects,(tile,p,render)=>{
     const main=p.id===current.id;
     const open=async()=>{
@@ -393,6 +446,7 @@ export async function library() {
       }
       if (pictures.length===3) break;
     }
+    cover.dataset.images=pictures.length;
     for (const item of pictures) {
       const img=el(cover,'img');
       img.alt='';
@@ -426,8 +480,8 @@ export async function library() {
     const manage=bar(more);
     metadata(manage,p,change);
     tile.append(manage.querySelector('.wb-star'));
-    button(manage,'Umbenennen',()=>{
-      const name=prompt('Projektname',p.name)?.trim();
+    button(manage,'Umbenennen',async()=>{
+      const name=await ask('Projektname',p.name);
       if (name) return change({name});
     });
     if (main && window.showDirectoryPicker) {
@@ -451,9 +505,10 @@ export async function library() {
 export async function history() {
   const p=api.project();
   const d=dialog('Versionsverlauf');
+  d.classList.add('wb-history');
   const head=bar(d);
   button(head,'Speicherpunkt setzen',async()=>{
-    const label=prompt('Name des Speicherpunkts')?.trim();
+    const label=await ask('Name des Speicherpunkts');
     if (label) { await save(p,label); await history(); }
   },true);
   el(head,'p','Bis zu zehn automatische Stände, bei Änderungen alle fünf Minuten.');
@@ -461,6 +516,7 @@ export async function history() {
   const versions=await read('settings','versions:'+p.id) || [];
   for (const entry of versions) {
     const row=bar(d);
+    row.classList.add('wb-version');
     el(row,'h3',entry.label);
     el(row,'small',new Date(entry.time).toLocaleString('de-DE'));
     button(row,'Wiederherstellen',async()=>{
@@ -514,8 +570,8 @@ export async function assets(global=false) {
       api.add(entry);
     },true);
     metadata(actions,item,change);
-    button(actions,'Tags',()=>{
-      const value=prompt('Tags mit Komma trennen',(item.tags||[]).join(', '));
+    button(actions,'Tags',async()=>{
+      const value=await ask('Tags mit Komma trennen',(item.tags||[]).join(', '),true);
       if (value!==null) return change({tags:value.split(',').map(s=>s.trim()).filter(Boolean)});
     });
     if (!global) button(actions,'Global ablegen',async()=>{

@@ -37,11 +37,20 @@ test('browser to Windows profile transfer and persistence',async t=>{
   const btn=(p,name)=>p.getByRole('button',{name,exact:true})
   await page.locator('#world .card').nth(2).click()
   await page.locator('.swatches button').first().waitFor()
-  await btn(page,'✦ Bild analysieren').waitFor()
+  await btn(page,'Bild analysieren').waitFor()
   await page.screenshot({path:'test-results/inseln.png'})
   await page.locator('#right summary').click()
   await page.locator('#right details input').first().waitFor()
   await btn(page,'Notiz').click()
+  assert.equal(await page.locator('#tools button .glyph').count(),7)
+  const separated=await page.evaluate(()=>{
+    const note=document.querySelector('.card.selected').getBoundingClientRect()
+    return [...document.querySelectorAll('.card:not(.selected)')].every(card=>{
+      const r=card.getBoundingClientRect()
+      return note.right<=r.left||note.left>=r.right||note.top>=r.bottom||note.bottom<=r.top
+    })
+  })
+  assert.ok(separated,'New note should leave existing artwork visible')
   await page.locator('#right textarea').fill('Rotes Boot im Morgennebel')
   await page.locator('#right textarea').blur()
   page.once('dialog',d=>d.accept('Bitte mehr Nebel'))
@@ -68,7 +77,7 @@ test('browser to Windows profile transfer and persistence',async t=>{
   await page.getByText('Bitte mehr Nebel').waitFor()
   if(process.env.WORKBENCH_LIVE==='1'){
     const response=page.waitForResponse('**/api/prompt',{timeout:90000})
-    await btn(page,'✦ Bildprompt erstellen').click()
+    await btn(page,'Bildprompt erstellen').click()
     const result=await response
     assert.equal(result.status(),200)
     const {text}=await result.json()
@@ -80,7 +89,7 @@ test('browser to Windows profile transfer and persistence',async t=>{
     await btn(page,'Sprache · Piper').click()
     await page.locator('.flow-panel textarea').fill('Rotes Boot im Morgennebel.')
     await page.locator('.flow-panel textarea').blur()
-    await btn(page,'Übernehmen & ausführen').click()
+    await page.locator('.flow-panel button[data-busy=false]').click()
     await page.locator('#world audio').waitFor({timeout:30000})
   }
   page.once('dialog',d=>d.accept('Storyboard'))
@@ -97,7 +106,7 @@ test('browser to Windows profile transfer and persistence',async t=>{
   await btn(page,'Workflow').click()
   await btn(page,'Zusammenführen').click()
   await page.locator('.flow-panel select').nth(1).selectOption({index:1})
-  await btn(page,'Übernehmen & ausführen').click()
+  await page.locator('.flow-panel button[data-busy=false]').click()
   await page.locator('.flow-panel output').getByText('Abgeschlossen').waitFor()
   if(process.env.WORKBENCH_GPU==='1'){
     const node=async(name,source,description)=>{
@@ -113,7 +122,7 @@ test('browser to Windows profile transfer and persistence',async t=>{
         await txt.fill(description)
         await txt.blur()
       }
-      await btn(page,'Übernehmen & ausführen').click()
+      await page.locator('.flow-panel button[data-busy=false]').click()
       await page.locator('.flow-panel output').getByText('Abgeschlossen').waitFor({timeout:120000})
     }
     await node('Bildanalyse · lokal','Fuji im Abendlicht')

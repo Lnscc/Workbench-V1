@@ -6,7 +6,7 @@
 <body>
 <header>
 <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M5 10l6 13 5-11 5 11 6-13" stroke="white" fill="none" stroke-width="3"/></svg>Workbench <button id="project" title="Projektbibliothek"></button></div>
-<nav id="tools"></nav><div id="actions"></div>
+<nav id="tools" aria-label="Werkzeuge"></nav><div id="actions"></div>
 </header>
 <main>
 <aside id="left" hidden>
@@ -23,7 +23,7 @@
 <div id="zoom"></div></div>
 </section>
 <aside id="right"></aside>
-<nav id="switcher"><button id="boardsToggle" aria-controls="left" aria-expanded="false"></button><button id="newboard" title="Neues Board">＋</button></nav></main>
+<nav id="switcher"><button id="boardsToggle" aria-controls="left" aria-expanded="false"></button><button id="newboard" title="Neues Board"></button></nav></main>
 <footer><span id="state" role="status"></span><span id="counts"></span><span id="platform"></span></footer>
 <input id="files" type="file" multiple hidden>
 <div id="toast" role="status" hidden></div>
