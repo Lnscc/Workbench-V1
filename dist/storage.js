@@ -117,7 +117,9 @@ function validateItem(item) {
   if (item.inputs != null) check(Array.isArray(item.inputs) && item.inputs.every(validId));
   if (item.bg) check(typeof item.bg === 'string' && /^#[0-9a-f]{6}$/i.test(item.bg));
   if (item.mode) check(['confirm','manual','auto','locked'].includes(item.mode));
-  if (item.strokes != null) check(Array.isArray(item.strokes) && item.strokes.every(Array.isArray));
+  if (item.strokes != null) check(Array.isArray(item.strokes) && item.strokes.every(line=>
+    Array.isArray(line) && line.every(pt=>Array.isArray(pt) && pt.length===2 && pt.every(Number.isFinite))));
+  if (item.k==='node') check(typeof item.op==='string' && Array.isArray(item.inputs));
   for (const key of ['body','t','folder','op','model','instruction','negative','ref','leftId','rightId'])
     if (item[key] != null) check(typeof item[key] === 'string');
   for (const key of ['comments','colors','tags','inputs']) {
@@ -138,6 +140,7 @@ export function validate(p) {
     for (const o of b.items) {
       validateItem(o);
       check(validId(o.id) && !ids.has(o.id) && [o.x,o.y,o.w,o.h].every(Number.isFinite) && o.w>0 && o.h>0);
+      check(o.w<=100000 && o.h<=100000 && Math.abs(o.x)<=10000000 && Math.abs(o.y)<=10000000);
       ids.add(o.id);
     }
   }
@@ -152,6 +155,28 @@ export function validate(p) {
     }
     for (const x of seen) done.add(x);
   }
+  // Imported workflows must not introduce recursive data dependencies.
+  const inbound = new Map(), downstream = new Map();
+  for(const b of p.boards) for(const o of b.items){
+    const inputs=o.inputs||[];
+    inbound.set(o.id,inputs.length);
+    for(const id of inputs) {
+      check(ids.has(id));
+      if(!downstream.has(id))downstream.set(id,[]);
+      downstream.get(id).push(o.id);
+    }
+  }
+  const queue=[...ids].filter(id=>!inbound.get(id));
+  let visited=0;
+  while(queue.length){
+    const source=queue.pop();
+    visited++;
+    for(const id of downstream.get(source)||[]){
+      inbound.set(id,inbound.get(id)-1);
+      if(!inbound.get(id))queue.push(id);
+    }
+  }
+  check(visited===ids.size);
   const assetIds = new Set();
   for (const asset of p.assets) {
     validateItem(asset);

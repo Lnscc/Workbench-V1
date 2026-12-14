@@ -55,7 +55,9 @@ function persist(){
 }
 function change(ids=[]){
   past.push(baseline)
-  if(past.length>30)past.shift()
+  const mediaBytes=p.boards.reduce((sum,b)=>sum+b.items.reduce((n,i)=>n+(i.src?.length||0),0),0)
+  const limit=Math.max(2,Math.min(30,Math.floor(96000000/Math.max(1,mediaBytes))))
+  if(past.length>limit)past.splice(0,past.length-limit)
   future=[]
   baseline=copy(p)
   persist()
@@ -246,6 +248,10 @@ function render(){
     if(i.k==='ref')button(card,'↗ '+i.t,()=>activate(i.boardId))
     else media.render(card,i,mediaApi)
     if(i.fav||i.comments?.length)el('span',card,(i.fav?'★ ':'')+(i.comments?.length?'◌ '+i.comments.length:'')).className='badge'
+    if(i.k==='node'){
+      const label=el('span',card,'✦ '+nameOf(i))
+      label.className='node-title'
+    }
     const layer=button($('layers'),(i.k==='node'?'✦ ':i.group?'▦ ':'▫ ')+nameOf(i),e=>select(i.id,e.shiftKey))
     layer.dataset.item=i.id
     $('layers').prepend(layer)
@@ -257,6 +263,12 @@ function render(){
   connections()
   highlight()
   properties()
+}
+function asAsset(i){
+  if(['image','video','audio','pdf','model'].includes(i.k))return i
+  if(i.k!=='node'||!i.src)return
+  const k=/^data:(image|video|audio)\//.exec(i.src)?.[1]
+  if(k)return {k,t:nameOf(i),src:i.src,w:i.w,h:i.h}
 }
 function properties(){
   const list=chosen(),i=list[0]
@@ -316,7 +328,16 @@ function properties(){
       const text=prompt('Kommentar')?.trim()
       if(text){(i.comments??=[]).push(text);change([i.id])}
     })
-    if(['image','video','audio','pdf','model'].includes(i.k))button(right,'In Medienbibliothek',()=>{storage.addAsset(i);change();toast('In Projektmedien abgelegt')})
+    const asset=asAsset(i)
+    if(asset)button(right,'In Medienbibliothek',()=>{storage.addAsset(asset);change();toast('In Projektmedien abgelegt')})
+    if(i.k==='node' && i.body){
+      const output=el('textarea',right)
+      output.readOnly=true
+      output.value=i.body
+      output.ariaLabel='Ergebnis'
+      button(right,'Ergebnis kopieren',()=>navigator.clipboard.writeText(i.body))
+    }
+    if(i.k==='node' && asset)button(right,'Als eigenes Element einfügen',()=>add(asset))
   }else{
     button(right,'Gruppieren',()=>{const group=uid();list.forEach(o=>o.group=group);change()})
     if(list.some(o=>o.group))button(right,'Gruppe auflösen',()=>{list.forEach(o=>delete o.group);change()})
@@ -337,6 +358,7 @@ function span(){
   return Math.hypot(a.x-b.x,a.y-b.y)
 }
 function pointer(e){
+  if(e.target.closest('button,input,textarea,select,video,audio,a,#zoom'))return
   if(e.pointerType==='touch'){
     fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
     view.setPointerCapture(e.pointerId)
@@ -347,7 +369,6 @@ function pointer(e){
       return
     }
   }
-  if(e.target.closest('button,input,textarea,select,video,audio,a,#zoom'))return
   const card=e.target.closest('.card')
   const id=card?.dataset.item
   if(e.button===2)return

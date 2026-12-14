@@ -28,4 +28,16 @@
 <footer><span id="state" role="status"></span><span id="counts"></span><span id="platform"></span></footer>
 <input id="files" type="file" multiple hidden>
 <div id="toast" role="status" hidden></div>
+<script>
+if(location.protocol==='file:'){
+  const dialog=document.createElement('dialog')
+  dialog.textContent='Workbench V1 benötigt einen lokalen Server. Öffne im Projektordner Workbench.cmd für Windows oder starte npm start für die Webversion. Alte Boards kannst du weiterhin im bisherigen Editor als JSON sichern.'
+  const link=document.createElement('a')
+  link.href='./legacy.html'
+  link.textContent=' Bisherigen Editor öffnen'
+  dialog.append(link)
+  document.body.append(dialog)
+  dialog.showModal()
+}
+</script>
 <script type="module" src="app.js"></script></body></html>

@@ -51,3 +51,10 @@ dialog::backdrop{background:#0b152d55}
 @media(max-width:1050px){main{grid-template-columns:170px minmax(0,1fr) 226px}.brand{min-width:auto}header{font-size:12px}header button{padding:6px}}
 @media(max-width:700px){main{grid-template-columns:130px minmax(0,1fr)}#right{position:absolute;right:0;top:58px;bottom:28px;width:230px;background:var(--panel);z-index:5}#right:not(.visible){display:none}aside{padding:6px}}
 @media(min-width:701px){.mobile{display:none}}
+.node-title{position:absolute;left:0;bottom:calc(100% + 5px);color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:13px;font-weight:600}
+.wm-sheet{background:var(--panel)}
+#right a{color:var(--text)}
+#right h2,#right h3{margin-top:5px}
+#right button{white-space:normal}
+#right textarea[readonly]{min-height:110px}
+#left button.active,#tabs button.active{font-weight:600;color:var(--text);box-shadow:inset 3px 0 var(--accent)}

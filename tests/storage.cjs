@@ -80,7 +80,7 @@ test('legacy import, atomic restore, independent copies, library and rejected ar
   assert.notEqual(await page.evaluate(()=>p.id),'demo');
   const rejected = await page.evaluate(async()=>{
     const id=p.id;
-    for (const patch of [{group:{}},{src:'https://example.org/'},{x:null},{k:'invalid'},{comments:[{}]},{inputs:[1]}]) {
+    for (const patch of [{group:{}},{src:'https://example.org/'},{x:null},{k:'invalid'},{comments:[{}]},{inputs:[1]},{inputs:[p.boards[1].items[0].id]},{inputs:['absent']}]) {
       const bad=structuredClone(p);
       Object.assign(bad.boards[1].items[0],patch);
       await s.importFile(new File([JSON.stringify(bad)],'bad.workbench'));
@@ -90,7 +90,7 @@ test('legacy import, atomic restore, independent copies, library and rejected ar
     await s.importFile(new File([JSON.stringify(cycle)],'cycle.workbench'));
     return [p.id===id,msg.length];
   });
-  assert.deepEqual(rejected,[true,7]);
+  assert.deepEqual(rejected,[true,9]);
   // Inject an interrupted multi-store transaction. The original state must
   // survive and a later successful commit must not inherit the rejection.
   const interrupted = await page.evaluate(async () => {
