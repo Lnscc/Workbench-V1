@@ -1,0 +1,36 @@
+dialog.wb-library {
+  color:var(--text,CanvasText); background:var(--panel,Canvas); width:min(900px,94vw);
+  max-height:88vh; border:1px solid #83889555; padding:24px;
+  border-radius:16px; box-shadow:0 20px 70px #080f2438; overflow:auto;
+}
+.wb-library::backdrop {background:#0d183780;backdrop-filter:blur(3px)}
+.wb-library :is(h2,h3,p) {margin:0;line-height:1.45}
+.wb-library h2 {font-size:20px;letter-spacing:-.4px}
+.wb-library h3 {font-size:14px;overflow-wrap:anywhere}
+.wb-library p {font-size:13px;opacity:.8}
+.wb-library .wb-bar {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.wb-library .wb-bar h2 {margin-right:auto}
+.wb-library :is(button,input,select) {
+  font:inherit;font-size:13px;border:1px solid #83889555;background:transparent;
+  color:inherit;min-height:34px;padding:7px 11px;border-radius:8px;width:auto;
+}
+.wb-library :is(button,select) {cursor:pointer}
+.wb-library select option {color:CanvasText;background:Canvas}
+.wb-library button:hover {background:#848fa522}
+.wb-library .wb-main {background:var(--accent,#2357cf);color:#fff;border-color:transparent}
+.wb-library .wb-main:hover {background:#174bb9}
+.wb-library input[type=search] {flex:1;min-width:120px}
+.wb-library .wb-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.wb-library .wb-tile {
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;
+  border:1px solid #83889555;border-radius:12px;min-width:0;overflow-wrap:anywhere;
+}
+.wb-library .wb-tile .wb-bar {margin:auto 0 0;gap:5px}
+.wb-library .wb-tile button {padding:6px 9px}
+.wb-library .wb-preview {
+  width:100%;height:100px;border-radius:7px;object-fit:contain;background:#848fa517;
+  display:grid;place-items:center;overflow:hidden;font-size:22px;letter-spacing:-.6px;
+}
+.wb-library .wb-error {opacity:1;color:#ef7059;margin:6px 0}
+.wb-library .wb-tile small {opacity:.76}
+.wb-library .wb-empty {padding:32px 0}

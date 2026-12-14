@@ -1,0 +1,464 @@
+// A project file contains the current state only. Handles, history and the global
+// media library stay private to this browser profile.
+let api, db, pending = Promise.resolve();
+const uid = () => crypto.randomUUID();
+const copy = value => structuredClone(value);
+const stores = ['projects','settings','versions','global','folders'];
+
+function database() {
+  return new Promise((resolve,reject) => {
+    const req = indexedDB.open('workbench-v1',1);
+    req.onupgradeneeded = () => stores.forEach(s => req.result.createObjectStore(s));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function read(store,key) {
+  return new Promise((resolve,reject) => {
+    const table = db.transaction(store).objectStore(store);
+    const req = key === undefined ? table.getAll() : table.get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function write(rows) {
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction([...new Set(rows.map(r => r[0]))],'readwrite');
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || Error('Speicherung abgebrochen'));
+    try {
+      for (const [table,key,value] of rows) {
+        if (value === undefined) tx.objectStore(table).delete(key);
+        else tx.objectStore(table).put(value,key);
+      }
+    } catch (error) {
+      tx.abort();
+      reject(error);
+    }
+  });
+}
+
+export async function init(editor) {
+  api = editor;
+  db = await database();
+  const id = await read('settings','active');
+  if (id) {
+    const project = await read('projects',id);
+    if (project) return project;
+  }
+  const project = await api.demo();
+  await save(project,'Ausgangsstand');
+  return project;
+}
+
+async function mirror(p,handle) {
+  const file = await handle.getFileHandle(p.id + '.workbench',{create:true});
+  const stream = await file.createWritable();
+  try {
+    await stream.write(JSON.stringify(p));
+    await stream.close();
+  } catch (e) {
+    await stream.abort().catch(() => {});
+    throw e;
+  }
+}
+
+async function persist(p,label) {
+  const now = Date.now();
+  const rows = [['projects',p.id,p],['settings','active',p.id]];
+  const key = 'checkpoint:' + p.id;
+  const last = await read('settings',key);
+  if (label || !last || now - last >= 300000) {
+    const versions = (await read('settings','versions:' + p.id)) || [];
+    const entry = {id:uid(),time:now,label:label || 'Automatisch',auto:!label};
+    versions.unshift(entry);
+    const expired = versions.filter(v => v.auto).slice(10);
+    for (const old of expired) rows.push(['versions',old.id,undefined]);
+    rows.push(['versions',entry.id,p],['settings',key,now],
+      ['settings','versions:' + p.id,versions.filter(v => !expired.includes(v))]);
+  }
+  await write(rows);
+  const handle = await read('folders',p.id);
+  if (handle) {
+    try { await mirror(p,handle); }
+    catch {
+      api.toast('Im Browser gespeichert. Projektordner neu verbinden oder Datei exportieren.');
+    }
+  }
+}
+
+export function save(project,label) {
+  const snapshot = copy(project);
+  const operation = pending.then(() => persist(snapshot,label));
+  pending = operation.catch(() => {});
+  return operation;
+}
+
+function check(test) {
+  if (!test) throw Error('Ungültige oder unvollständige Projektdatei');
+}
+const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(id);
+const mediaTypes = ['image','video','audio','pdf','model'];
+const itemTypes = new Set([...mediaTypes,'note','text','color','shape','arrow','draw',
+  'frame','table','checklist','compare','link','web','bookmark','ref','node']);
+const validSrc = src => typeof src === 'string' &&
+  /^data:(?:image\/(?:png|jpeg|webp|gif|svg\+xml|avif)|audio\/(?:wav|ogg|mpeg|mp4|flac|webm)|video\/(?:webm|mp4|ogg|quicktime)|model\/(?:obj|gltf\+json|gltf-binary|stl)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
+
+function validateItem(item) {
+  check(item && itemTypes.has(item.k));
+  if (item.src != null && item.src !== '') check(validSrc(item.src));
+  if (mediaTypes.includes(item.k)) {
+    const prefix = item.k === 'pdf' ? 'application/pdf;' : item.k + '/';
+    check(item.src?.startsWith('data:' + prefix));
+  }
+  if (item.group != null && item.group !== '') check(validId(item.group));
+  if (item.inputs != null) check(Array.isArray(item.inputs) && item.inputs.every(validId));
+  if (item.bg) check(typeof item.bg === 'string' && /^#[0-9a-f]{6}$/i.test(item.bg));
+  if (item.mode) check(['confirm','manual','auto','locked'].includes(item.mode));
+  if (item.strokes != null) check(Array.isArray(item.strokes) && item.strokes.every(Array.isArray));
+  for (const key of ['body','t','folder','op','model','instruction','negative','ref','leftId','rightId'])
+    if (item[key] != null) check(typeof item[key] === 'string');
+  for (const key of ['comments','colors','tags','inputs']) {
+    if (item[key] != null) check(Array.isArray(item[key]) && item[key].every(x => typeof x === 'string'));
+  }
+  if (item.k === 'color') check(item.colors?.length && item.colors.every(x => /^#[0-9a-f]{6}$/i.test(x)));
+}
+
+export function validate(p) {
+  check(p?.version === 1 && typeof p.name === 'string' && p.name.trim() &&
+    Array.isArray(p.boards) && p.boards.length && Array.isArray(p.assets));
+  check(p.folder == null || typeof p.folder === 'string');
+  check(!p.tags || (Array.isArray(p.tags) && p.tags.every(x=>typeof x==='string')));
+  const parents = new Map(), ids = new Set();
+  for (const b of p.boards) {
+    check(b && validId(b.id) && !parents.has(b.id) && typeof b.name === 'string' && Array.isArray(b.items));
+    parents.set(b.id,b.parent);
+    for (const o of b.items) {
+      validateItem(o);
+      check(validId(o.id) && !ids.has(o.id) && [o.x,o.y,o.w,o.h].every(Number.isFinite) && o.w>0 && o.h>0);
+      ids.add(o.id);
+    }
+  }
+  check(parents.has(p.active));
+  const done = new Set();
+  for (let id of parents.keys()) {
+    const seen = new Set();
+    while (id != null && !done.has(id)) {
+      check(parents.has(id) && !seen.has(id));
+      seen.add(id);
+      id = parents.get(id);
+    }
+    for (const x of seen) done.add(x);
+  }
+  const assetIds = new Set();
+  for (const asset of p.assets) {
+    validateItem(asset);
+    check(validId(asset.id) && !assetIds.has(asset.id) && mediaTypes.includes(asset.k));
+    assetIds.add(asset.id);
+  }
+  return p;
+}
+
+async function convertLegacy(board) {
+  check(typeof board?.name === 'string' && board.name.trim() && Array.isArray(board.items));
+  const items = [];
+  for (const old of board.items) {
+    check(['image','color','note','text'].includes(old?.k));
+    const {k,x,y,w,h,t,body,bg,comments,fav,colors,src} = old;
+    const item = {id:uid(),k,x,y,w,h,t,body,bg,comments,fav,colors,src};
+    if (/^art[0-3]\.jpg$/.test(src)) {
+      const response = await fetch(src);
+      check(response.ok);
+      const blob = await response.blob();
+      item.src = await new Promise((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    }
+    items.push(item);
+  }
+  return {id:uid(),name:board.name,parent:null,items};
+}
+
+function projectFor(name,b={id:uid(),name:'Board 1',parent:null,items:[]}) {
+  return {id:uid(),version:1,name,active:b.id,boards:[b],assets:[]};
+}
+
+export function exportProject() {
+  const p = api.project();
+  const a = document.createElement('a');
+  a.download = p.name.replace(/[^\p{L}\p{N} _.-]/gu,'_') + '.workbench';
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'}));
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href),60000);
+}
+
+function el(parent,tag,text='',cls='') {
+  const node=document.createElement(tag);
+  node.className=cls;
+  node.textContent=text;
+  parent.append(node);
+  return node;
+}
+function bar(parent) { return el(parent,'div','','wb-bar'); }
+function button(parent,text,fn,major=false) {
+  const node=el(parent,'button',text,major?'wb-main':'');
+  node.type='button';
+  node.onclick=async () => {
+    node.disabled=true;
+    try { await fn(); }
+    catch (error) {
+      if (error.name !== 'AbortError') report(error);
+    } finally { node.disabled=false; }
+  };
+  return node;
+}
+let modal;
+function report(err) {
+  const text=err.name==='QuotaExceededError' ? 'Speicher voll. Projekt als Datei sichern.' : err.message;
+  if (modal?.open) modal.querySelector('.wb-error').textContent=text;
+  else api.toast(text);
+}
+function dialog(title) {
+  modal?.close();
+  const d=modal=el(document.body,'dialog','','wb-library');
+  d.onclose=()=>d.remove();
+  d.addEventListener('keydown',e=>e.stopPropagation());
+  d.setAttribute('aria-label',title);
+  const row=bar(d);
+  el(row,'h2',title);
+  button(row,'Schließen',()=>d.close());
+  el(d,'p','','wb-error').setAttribute('role','alert');
+  d.showModal();
+  return d;
+}
+async function activate(p,label) {
+  await save(p,label);
+  modal?.close();
+  api.open(p);
+}
+
+export async function importFile(file) {
+  try {
+    const data=JSON.parse(await file.text());
+    if (data?.version !== undefined || file.name.toLowerCase().endsWith('.workbench')) {
+      validate(data);
+      data.id=uid();
+      await activate(data,'Import');
+      return;
+    }
+    const b=await convertLegacy(data);
+    const fresh=validate(projectFor(b.name,b));
+    const d=dialog('Board importieren');
+    el(d,'p',b.name+' · '+b.items.length+' Elemente');
+    const row=bar(d);
+    button(row,'Zum aktuellen Projekt hinzufügen',async()=>{
+      const project=copy(api.project());
+      project.boards.push(b);
+      project.active=b.id;
+      await activate(project,'Import · '+b.name);
+    },true);
+    button(row,'Als neues Projekt',()=>activate(fresh,'Import'));
+  } catch (e) {
+    report(e instanceof SyntaxError ? Error('Ungültiges JSON – Import abgebrochen') : e);
+  }
+}
+
+function preview(parent,item,label) {
+  if (item?.src?.startsWith('data:image/')) {
+    const img=el(parent,'img','','wb-preview');
+    img.src=item.src;
+    img.alt=item.t || '';
+    img.loading='lazy';
+  } else el(parent,'div',label,'wb-preview');
+}
+
+function collection(parent,entries,draw,empty) {
+  const controls=bar(parent);
+  const search=el(controls,'input');
+  search.type='search';
+  search.placeholder='Name, Ordner oder Tag suchen';
+  const filter=el(controls,'select');
+  filter.setAttribute('aria-label','Ordner');
+  el(filter,'option','Alle Ordner').value='';
+  const favorites=el(controls,'input');
+  favorites.type='checkbox';
+  el(controls,'label','Favoriten').prepend(favorites);
+  const grid=el(parent,'div','','wb-grid');
+  function render() {
+    grid.replaceChildren();
+    const previous=filter.value;
+    filter.length=1;
+    const folders=new Set();
+    for (const {folder} of entries) if (folder) {
+      const parts=folder.split('/');
+      parts.forEach((_,n)=>folders.add(parts.slice(0,n+1).join('/')));
+    }
+    for (const name of [...folders].sort()) el(filter,'option',name).value=name;
+    filter.value=folders.has(previous)?previous:'';
+    const query=search.value.toLowerCase().trim();
+    for (const item of entries) {
+      if (favorites.checked && !item.fav) continue;
+      if (filter.value && item.folder!==filter.value && !item.folder?.startsWith(filter.value+'/')) continue;
+      if (![item.t,item.name,item.folder,...(item.tags||[])].join(' ').toLowerCase().includes(query)) continue;
+      const tile=el(grid,'section','','wb-tile');
+      draw(tile,item,render);
+    }
+    if (!grid.children.length) el(grid,'p',entries.length?'Keine Treffer':empty,'wb-empty');
+  }
+  search.oninput=filter.onchange=favorites.onchange=render;
+  render();
+}
+
+function metadata(row,item,update) {
+  button(row,item.fav?'★':'☆',()=>update({fav:!item.fav})).title='Favorit umschalten';
+  button(row,'Ordner',()=>{
+    const value=prompt('Ordner / Unterordner',item.folder||'');
+    if (value!==null) return update({folder:value.split('/').map(s=>s.trim()).filter(Boolean).join('/')});
+  });
+}
+
+export async function library() {
+  const d=dialog('Projekte');
+  const row=bar(d);
+  button(row,'Neues Projekt',()=>{
+    const name=prompt('Projektname')?.trim();
+    if (name) return activate(projectFor(name),'Neues Projekt');
+  },true);
+  const input=el(row,'input');
+  input.type='file';
+  input.accept='.json,.workbench';
+  input.hidden=true;
+  input.onchange=()=>{ if (input.files[0]) importFile(input.files[0]); input.value=''; };
+  button(row,'Importieren',()=>input.click());
+  button(row,'Projekt exportieren',exportProject);
+  const current=api.project();
+  if (window.showDirectoryPicker) {
+    button(row,'Projektordner verbinden',async()=>{
+      const handle=await window.showDirectoryPicker({mode:'readwrite'});
+      await pending;
+      await mirror(current,handle);
+      await write([['folders',current.id,handle]]);
+      await library();
+    });
+    const handle=await read('folders',current.id);
+    if (handle) button(row,handle.name+' · Trennen',async()=>{
+      await write([['folders',current.id,undefined]]);
+      await library();
+    });
+  }
+  await pending;
+  const projects=(await read('projects')).filter(p=>p.id!==current.id);
+  projects.unshift(current);
+  collection(d,projects,(tile,p,render)=>{
+    const main=p.id===current.id;
+    preview(tile,p.boards.flatMap(b=>b.items).find(o=>o.src?.startsWith('data:image/')),p.name.slice(0,2));
+    el(tile,'h3',p.name+(main?' · Aktiv':''));
+    el(tile,'small',[p.folder,p.boards.length+' Boards'].filter(Boolean).join(' · '));
+    const actions=bar(tile);
+    const change=async patch=>{
+      const next={...p,...patch};
+      if (main) {
+        Object.assign(p,patch);
+        await save(p);
+      } else {
+        await write([['projects',p.id,next]]);
+        Object.assign(p,patch);
+        const handle=await read('folders',p.id);
+        if (handle) await mirror(p,handle);
+      }
+      render();
+    };
+    button(actions,'Öffnen',async()=>{
+      if (!main) await save(current);
+      await activate(p);
+    },true);
+    metadata(actions,p,change);
+    button(actions,'Name',()=>{
+      const name=prompt('Projektname',p.name)?.trim();
+      if (name) return change({name});
+    });
+  },'Noch keine Projekte');
+}
+
+export async function history() {
+  const p=api.project();
+  const d=dialog('Versionsverlauf');
+  const head=bar(d);
+  button(head,'Speicherpunkt setzen',async()=>{
+    const label=prompt('Name des Speicherpunkts')?.trim();
+    if (label) { await save(p,label); await history(); }
+  },true);
+  el(head,'p','Bis zu zehn automatische Stände, bei Änderungen alle fünf Minuten.');
+  await pending;
+  const versions=await read('settings','versions:'+p.id) || [];
+  for (const entry of versions) {
+    const row=bar(d);
+    el(row,'h3',entry.label);
+    el(row,'small',new Date(entry.time).toLocaleString('de-DE'));
+    button(row,'Wiederherstellen',async()=>{
+      const old=await read('versions',entry.id);
+      if (old?.id!==p.id) throw Error('Speicherpunkt nicht gefunden');
+      await save(p,'Vor Wiederherstellung');
+      await activate(old,'Wiederhergestellt · '+entry.label);
+    });
+  }
+}
+
+export function addAsset(item) {
+  if (!item.src || !mediaTypes.includes(item.k)) return;
+  const list=api.project().assets;
+  if (list.some(o=>o.src===item.src)) return;
+  const {k,t,src,w,h,tags,folder,fav} = item;
+  list.push({k,t,src,w,h,tags,folder,fav,id:uid()});
+}
+
+export async function assets(global=false) {
+  global = global === true;
+  const d=dialog('Medienbibliothek');
+  const row=bar(d);
+  button(row,'Projekt',()=>assets(false),!global);
+  button(row,'Global',()=>assets(true),global);
+  const p=api.project();
+  const list=global ? await read('global') : p.assets;
+  if (!global) {
+    for (const board of p.boards) for (const o of board.items) {
+      if (o.src && o.k!=='node') addAsset(o);
+    }
+  }
+  collection(d,list,(tile,item,render)=>{
+    preview(tile,item,item.k.toUpperCase());
+    el(tile,'h3',item.t || 'Medium');
+    el(tile,'small',[item.folder,...(item.tags||[]).map(t=>'#'+t)].filter(Boolean).join(' · '));
+    const actions=bar(tile);
+    const change=async patch=>{
+      if (global) await write([['global',item.id,{...item,...patch}]]);
+      Object.assign(item,patch);
+      if (!global) await save(p);
+      render();
+    };
+    button(actions,'Einfügen',()=>{
+      const entry=copy(item);
+      entry.id=uid();
+      delete entry.x;
+      delete entry.y;
+      d.close();
+      addAsset(entry);
+      api.add(entry);
+    },true);
+    metadata(actions,item,change);
+    button(actions,'Tags',()=>{
+      const value=prompt('Tags mit Komma trennen',(item.tags||[]).join(', '));
+      if (value!==null) return change({tags:value.split(',').map(s=>s.trim()).filter(Boolean)});
+    });
+    if (!global) button(actions,'Global ablegen',async()=>{
+      const id=uid();
+      await write([['global',id,{...item,id}]]);
+      await assets(true);
+    });
+  },global?'Über „Global ablegen“ im Projekt Medien freigeben.':'Medien auf das Board ziehen, um sie hier zu sammeln.');
+}
