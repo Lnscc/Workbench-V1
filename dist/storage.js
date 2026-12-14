@@ -298,6 +298,7 @@ let modal;
 function report(err) {
   const text=err.name==='QuotaExceededError' ? 'Speicher voll. Projekt als Datei sichern.' : err.message;
   if (modal?.open) modal.querySelector('.wb-error').textContent=text;
+  else if (document.querySelector('.wb-projects')) document.querySelector('.wb-projects .wb-error').textContent=text;
   else api.toast(text);
 }
 function dialog(title) {
@@ -316,6 +317,7 @@ function dialog(title) {
 async function activate(p,label) {
   await save(p,label);
   modal?.close();
+  leaveLibrary();
   api.open(p);
 }
 
@@ -408,10 +410,23 @@ function metadata(row,item,update) {
   });
 }
 
+export function leaveLibrary() {
+  const page=document.querySelector('.wb-projects');
+  if (!page) return;
+  page.remove();
+  api.resumeEditor?.();
+}
+
 export async function library() {
-  const d=dialog('Projekte');
-  d.classList.add('wb-projects');
-  const row=bar(d);
+  document.querySelector('.wb-projects')?.remove();
+  const d=el(document.body,'section','','wb-library wb-projects');
+  d.setAttribute('role','main');
+  d.setAttribute('aria-label','Projekte');
+  const header=bar(d);
+  const heading=el(header,'h1','Projekte');
+  heading.tabIndex=-1;
+  heading.focus();
+  const row=bar(header);
   button(row,'Neues Projekt',async()=>{
     const name=await ask('Projektname');
     if (name) return activate(projectFor(name),'Neues Projekt');
@@ -422,17 +437,19 @@ export async function library() {
   input.hidden=true;
   input.onchange=()=>{ if (input.files[0]) importFile(input.files[0]); input.value=''; };
   button(row,'Importieren',()=>input.click());
-  d.firstElementChild.insertBefore(row,d.firstElementChild.lastElementChild);
+  button(header,'Zurück zum Board',leaveLibrary);
+  el(d,'p','','wb-error').setAttribute('role','alert');
   const current=api.project();
   await pending;
   const folder=window.showDirectoryPicker && await read('folders',current.id);
   const projects=(await read('projects')).filter(p=>p.id!==current.id);
   projects.unshift(current);
-  d.dataset.columns=Math.min(projects.length,3);
+  if (!d.isConnected) return;
   collection(d,projects,(tile,p,render)=>{
     const main=p.id===current.id;
     const open=async()=>{
-      if (!main) await save(current);
+      if (main) return leaveLibrary();
+      await save(current);
       await activate(p);
     };
     const cover=button(tile,'',open);

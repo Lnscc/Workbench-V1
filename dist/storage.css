@@ -1,5 +1,3 @@
-dialog.wb-library[data-columns="1"] {width:min(572px,94vw)}
-dialog.wb-library[data-columns="2"],dialog.wb-history {width:min(708px,94vw)}
 dialog.wb-library {
   color:var(--text,CanvasText); background:var(--bg,Canvas); width:min(896px,94vw);
   max-height:88dvh; border:1px solid var(--line,#83889555); padding:clamp(12px,2.1vw,24px);
@@ -63,10 +61,6 @@ dialog.wb-library {
 .wb-cover img:nth-of-type(2) {grid-area:1/2/3/3}
 .wb-cover[data-images="3"] img:nth-of-type(2) {grid-row:1/2}
 .wb-cover img:nth-of-type(3) {grid-area:2/2/3/3}
-.wb-projects[data-columns="1"] .wb-grid {grid-template-columns:minmax(0,1fr)}
-.wb-projects[data-columns="1"] .wb-tile .wb-cover {height:clamp(145px,26dvh,230px)}
-.wb-projects[data-columns="1"] .wb-title h3 {font-size:18px}
-.wb-projects[data-columns="1"] .wb-title {display:flex;gap:10px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
 .wb-cover .wb-initials {display:grid;place-items:center;grid-row:1/3;font-weight:600;font-size:32px;letter-spacing:-1px}
 .wb-cover .wb-badge {position:absolute;top:9px;left:9px;background:#132238c9;color:white;font-size:11px;padding:4px 10px;border-radius:20px}
 .wb-projects .wb-tile>.wb-star {position:absolute;top:18px;right:18px;border-radius:50%;width:34px;height:34px;padding:0;box-shadow:var(--island-shadow)}
@@ -91,3 +85,13 @@ dialog.wb-entry,dialog.wb-import {width:min(492px,94vw);background:var(--panel)}
   .wb-projects>.wb-bar:first-child>.wb-bar button {flex:auto}
   .wb-library .wb-search {flex-basis:100%}
 }
+body:has(>.wb-projects)>:is(header,main,footer){visibility:hidden}
+.wb-projects{
+  position:absolute;inset:0;overflow:auto;background:var(--bg);
+  padding:clamp(20px,5vw,64px) max(16px,calc((100% - 1180px)/2));
+  --island-shadow:0 2px 8px #0815360a;
+}
+.wb-projects h1{margin:0 auto 0 0;font-size:clamp(26px,4vw,36px);letter-spacing:-1px;outline:none}
+.wb-projects>.wb-bar{margin-bottom:24px}
+.wb-projects .wb-grid{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:20px}
+.wb-projects .wb-tile .wb-cover{height:auto;aspect-ratio:16/9}

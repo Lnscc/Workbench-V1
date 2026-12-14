@@ -146,7 +146,18 @@ function add(data){
   change()
   return i
 }
-const api={project:()=>p,board,open,add,change:()=>change(),toast,select,demo,jump(id){
+function showProjects(){
+  if(location.hash!=='#projekte')history.replaceState(null,'','#projekte')
+  document.title='Projekte · Workbench V1'
+  return storage.library()
+}
+function resumeEditor(){
+  if(location.hash==='#projekte')history.replaceState(null,'',location.pathname+location.search)
+  document.title='Workbench V1'
+  render()
+  view.focus()
+}
+const api={project:()=>p,board,open,add,change:()=>change(),toast,select,demo,resumeEditor,jump(id){
   const source=p.boards.find(b=>b.items.some(i=>i.id===id))
   if(!source)return toast('Quelle fehlt')
   if(source!==board())activate(source.id)
@@ -262,7 +273,7 @@ function render(){
   const b=board()
   $('project').replaceChildren()
   el('span',$('project'),p.name)
-  $('project').append(icon('caret-down',14))
+  $('project').append(icon('folder',16))
   $('project').title='Projektbibliothek · '+p.name
   $('boardsToggle').replaceChildren(icon('stack'))
   el('span',$('boardsToggle'),b.name)
@@ -528,8 +539,9 @@ async function ingest(files){
 $('files').onchange=e=>{ingest([...e.target.files]);e.target.value=''}
 view.ondragover=e=>e.preventDefault()
 view.ondrop=e=>{e.preventDefault();ingest([...e.dataTransfer.files])}
-document.onpaste=e=>{if(!document.querySelector('dialog[open]')&&e.clipboardData.files.length)ingest([...e.clipboardData.files])}
+document.onpaste=e=>{if(!document.querySelector('dialog[open],.wb-projects')&&e.clipboardData.files.length)ingest([...e.clipboardData.files])}
 document.onkeydown=e=>{
+  if(document.querySelector('.wb-projects,:popover-open'))return
   if(e.target.closest('input,textarea,select,dialog,[contenteditable]')||document.querySelector('dialog[open]'))return
   const mod=e.ctrlKey||e.metaKey
   if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?restore(future,past):restore(past,future)}
@@ -578,7 +590,7 @@ function palette(item){
 function setup(){
   document.documentElement.dataset.theme=localStorage.getItem('theme')||'Minimal'
   $('platform').textContent=location.search.includes('desktop')?'Windows · Vorschau':'Web · Vorschau'
-  $('project').onclick=guard(()=>storage.library())
+  $('project').onclick=guard(()=>{location.hash='projekte'})
   $('newboard').append(icon('plus',19))
   $('newboard').ariaLabel='Neues Board'
   $('newboard').onclick=()=>newBoard()
@@ -635,8 +647,12 @@ try{
     if(size!==lastSize && !drag){lastSize=size;fit()}
   })
   const result=new URLSearchParams(location.search).get('plan')
-  if(!result && performance.getEntriesByType('navigation')[0]?.type==='navigate'){
-    await storage.library()
+  window.addEventListener('hashchange',guard(()=>{
+    if(location.hash==='#projekte')return showProjects()
+    storage.leaveLibrary()
+  }))
+  if(!result && (location.hash==='#projekte'||performance.getEntriesByType('navigation')[0]?.type==='navigate')){
+    await showProjects()
   }
   if(result){
     toast(result==='ok'?'ChatGPT verbunden':'Anmeldung fehlgeschlagen oder abgebrochen')

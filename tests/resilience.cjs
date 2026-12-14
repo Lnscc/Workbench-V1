@@ -15,7 +15,7 @@ test('a large board survives failed writes, offline inference and reload',async 
     return route.fulfill({path:join(__dirname,'../dist',file)})
   })
   await page.goto('http://localhost/')
-  await page.locator('dialog.wb-library').getByText('Schließen',{exact:true}).click()
+  await page.locator('.wb-projects').getByText('Zurück zum Board',{exact:true}).click()
   await page.locator('#layers button').first().waitFor({state:'attached'})
   const stats=await page.evaluate(async()=>{
     // Uncompressed noise makes a repeatable, nontrivial media fixture.
