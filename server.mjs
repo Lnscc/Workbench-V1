@@ -1,3 +1,4 @@
+import {launchDesktop} from './desktop.mjs'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {homedir} from 'node:os'
@@ -7,7 +8,8 @@ import {existsSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {createReadStream} from 'node:fs'
 
-const port = Number(process.env.WORKBENCH_PORT || 48321)
+const desktop = process.argv.includes('--desktop')
+const port = Number(process.env.WORKBENCH_PORT || (desktop ? 48322 : 48321))
 const host = '127.0.0.1:' + port
 const origin = 'http://' + host
 const modelPath = join(homedir(), '.cache','workbench-v1','qwen.gguf')
@@ -56,6 +58,7 @@ const server = createServer(async (req,res)=>{
     }catch(error){send(503,{error:error.message})}finally{busy=false}
     return
   }
+  if(url.pathname==='/favicon.ico'){res.writeHead(204);res.end();return}
   const file=url.pathname==='/'?'index.html':url.pathname.slice(1)
   if(req.method!=='GET'|| !/^[\w-]+\.(js|css|html|jpg)$/.test(file)) return send(404,{})
   try {
@@ -66,12 +69,5 @@ const server = createServer(async (req,res)=>{
 })
 server.listen(port,'127.0.0.1',()=>{
   console.log(origin)
-  if(process.argv.includes('--desktop')){
-    const browser=[process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.LOCALAPPDATA]
-      .filter(Boolean).flatMap(root=>['Google/Chrome/Application/chrome.exe','Microsoft/Edge/Application/msedge.exe'].map(p=>join(root,p))).find(existsSync)
-    if(!browser) throw Error('Chrome oder Edge benötigt')
-    const args=['--app='+origin+'/?desktop','--user-data-dir='+join(process.env.LOCALAPPDATA,'Workbench V1','Profile'),'--no-first-run','--no-default-browser-check','--disable-background-mode']
-    const app=spawn(browser,args)
-    app.on('exit',()=>process.exit())
-  }
+  if(desktop) launchDesktop(origin)
 })
