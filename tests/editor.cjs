@@ -66,6 +66,14 @@ test('browser to Windows profile transfer and persistence',async t=>{
     assert.ok(text.trim().length>4)
     await page.locator('#world').getByText(text,{exact:false}).first().waitFor()
   }
+  if(process.env.WORKBENCH_LIVE==='1'){
+    await btn(page,'✦ Node').click()
+    await btn(page,'Sprache · Piper').click()
+    await page.locator('.flow-panel textarea').fill('Rotes Boot im Morgennebel.')
+    await page.locator('.flow-panel textarea').blur()
+    await btn(page,'Übernehmen & ausführen').click()
+    await page.locator('#world audio').waitFor({timeout:30000})
+  }
   page.once('dialog',d=>d.accept('Storyboard'))
   await page.locator('#newboard').click()
   await btn(page,'Notiz').click()
@@ -82,8 +90,31 @@ test('browser to Windows profile transfer and persistence',async t=>{
   await page.locator('.flow-panel select').nth(1).selectOption({index:1})
   await btn(page,'Übernehmen & ausführen').click()
   await page.locator('.flow-panel output').getByText('Abgeschlossen').waitFor()
+  if(process.env.WORKBENCH_GPU==='1'){
+    const node=async(name,source,description)=>{
+      await btn(page,'✦ Node').click()
+      await btn(page,name).click()
+      if(source){
+        const selector=page.locator('.flow-panel select').nth(1)
+        const option=await selector.locator('option').filter({hasText:source}).first().getAttribute('value')
+        await selector.selectOption(option)
+      }
+      if(description){
+        const txt=page.locator('.flow-panel textarea').first()
+        await txt.fill(description)
+        await txt.blur()
+      }
+      await btn(page,'Übernehmen & ausführen').click()
+      await page.locator('.flow-panel output').getByText('Abgeschlossen').waitFor({timeout:120000})
+    }
+    await node('Bildanalyse · lokal','Fuji im Abendlicht')
+    await node('Bild erzeugen · BK-SDM',null,'A small red sailboat on a mountain lake, sunrise, woodblock print')
+    await node('Bild bearbeiten · BK-SDM','Bild erzeugen · BK-SDM','A red boat, blue mist')
+    await node('Bildsequenz · BK-SDM','Fuji im Abendlicht','Snowy Mount Fuji under pink skies at sunset, woodblock print')
+    await page.waitForFunction(()=>document.querySelector('#world video')?.videoWidth>0)
+  }
   const project=await archive(page)
-  assert.equal(project.boards[1].items.at(-1).inputs[0],project.boards[0].items[0].id)
+  assert.equal(project.boards[1].items[1].inputs[0],project.boards[0].items[0].id)
   assert.equal(project.boards.length,2)
   const desktop=await editor(true)
   await desktop.locator('#files').setInputFiles({name:'film.workbench',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))})
@@ -91,6 +122,7 @@ test('browser to Windows profile transfer and persistence',async t=>{
   const next=await archive(desktop)
   assert.notEqual(next.id,project.id)
   assert.deepEqual(next.boards,project.boards)
+  if(process.env.WORKBENCH_GPU==='1')await desktop.waitForFunction(()=>document.querySelector('#world video')?.videoWidth>0)
   await desktop.locator('#boards button').first().click()
   await desktop.waitForFunction(()=>[...document.querySelectorAll('.card img')].filter(i=>i.naturalWidth).length===4)
   await desktop.reload()
@@ -101,5 +133,10 @@ test('browser to Windows profile transfer and persistence',async t=>{
   assert.deepEqual((await archive(page)).boards,project.boards)
   const perf=await desktop.evaluate(()=>({load:performance.getEntriesByType('navigation')[0].duration,heap:performance.memory?.usedJSHeapSize}))
   t.diagnostic(JSON.stringify(perf))
+  await desktop.getByText('KI-Verbindungen',{exact:true}).click()
+  await desktop.getByText('Nicht verbunden',{exact:true}).waitFor()
+  await desktop.keyboard.press('Escape')
+  const denied=await desktop.request.post('http://127.0.0.1:'+port+'/api/prompt',{data:{prompt:'test'}})
+  assert.equal(denied.status(),403)
   assert.deepEqual(errors,[])
 })

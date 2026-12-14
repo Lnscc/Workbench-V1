@@ -453,4 +453,9 @@ try{
   flow.init(api)
   open(await storage.init(api))
   $('state').textContent='Bereit'
+  const result=new URLSearchParams(location.search).get('plan')
+  if(result){
+    toast(result==='ok'?'ChatGPT verbunden':'Anmeldung fehlgeschlagen oder abgebrochen')
+    history.replaceState(null,'',location.port==='48322'?'/?desktop':'/')
+  }
 }catch(e){console.error(e);$('state').textContent='Start fehlgeschlagen: '+e.message}

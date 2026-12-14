@@ -63,7 +63,8 @@ async function checkModel(model, vision, signal) {
 }
 
 const operations = {
-  prompt:'Bildprompt · lokal', ollama:'Text · Ollama', vision:'Bildanalyse · Ollama',
+  prompt:'Bildprompt · lokal', plan:'Text · ChatGPT-Abo', ollama:'Text · Ollama', vision:'Bildanalyse · Ollama',
+  sequence:'Bildsequenz · BK-SDM',localImage:'Bild erzeugen · BK-SDM',localEdit:'Bild bearbeiten · BK-SDM',speech:'Sprache · Piper',localVision:'Bildanalyse · lokal',
   image:'Bild erzeugen · SD WebUI', edit:'Bild bearbeiten · SD WebUI',
   upscale:'Bild vergrößern ×2', cutout:'Hintergrund · Farbschlüssel',
   video:'Kamerafahrt · WebM', audio:'Tonfolge · WAV',
@@ -147,7 +148,7 @@ async function tone(notes, signal) {
   return blobURLData(new Blob([buf],{type:'audio/wav'}));
 }
 
-async function processImage(op, src, signal) {
+async function processImage(op, src, signal, frames) {
   const image = new Image();
   image.src=src;
   await image.decode();
@@ -167,6 +168,13 @@ async function processImage(op, src, signal) {
     ctx.putImageData(pixels,0,0);
   }
   if(op!=='video') return c.toDataURL();
+  const sequence=frames && await Promise.all(frames.map(async src=>{
+    const f=new Image()
+    f.src=src
+    await f.decode()
+    return f
+  }))
+  signal.throwIfAborted()
   const stream=c.captureStream(24);
   try {
     const rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'}), chunks=[];
@@ -176,7 +184,8 @@ async function processImage(op, src, signal) {
       const start=performance.now();
       const timer=setInterval(()=>{
         const f=(performance.now()-start)/3000;
-        ctx.drawImage(image,0,0,c.width*(1+0.2*f),c.height*(1+0.2*f));
+        if(sequence)ctx.drawImage(sequence[Math.min(sequence.length-1,Math.floor(f*sequence.length))],0,0,c.width,c.height)
+        else ctx.drawImage(image,0,0,c.width*(1+0.2*f),c.height*(1+0.2*f));
         if(f>=1 && rec.state==='recording')rec.stop();
       },42);
       rec.onstop=()=>{clearInterval(timer);resolve()};
@@ -284,10 +293,26 @@ async function execute(n, signal) {
   }
   if(logicOps.includes(op)) return {body:logic(op,values,n)};
   const src=inputs.find(i=>/^data:image\/(png|jpeg|webp);base64,/.test(i.src))?.src;
-  if(['edit','cutout','upscale','vision','video'].includes(op) && !src)
+  if(['sequence','localEdit','localVision','edit','cutout','upscale','vision','video'].includes(op) && !src)
     throw Error('PNG-, JPEG- oder WebP-Bild verbinden');
   const prompt = bounded([n.instruction,...values].filter(Boolean).join('\n'));
   if(op==='comfyVideo'||op==='comfyAudio')return renderWorkflow(n,prompt,src,signal);
+  if(['sequence','localImage','localEdit','speech','localVision'].includes(op)){
+    const kind=op==='speech'?'speech':op==='localVision'?'vision':'image'
+    const result=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},
+      signal,redirect:'error',body:JSON.stringify({prompt,sequence:op==='sequence',negative:n.negative||'',image:['sequence','localEdit','localVision'].includes(op)?src:undefined})})
+    const data=await result.json()
+    if(!result.ok)throw Error(data.error||'Lokales Modell nicht verfügbar')
+    if(op==='sequence')return {body:'',src:await processImage('video',data.frames[0],signal,data.frames)}
+    return kind==='vision'?{body:bounded(data.text)}:{body:'',src:data.src}
+  }
+  if(op==='plan'){
+    if(n.mode==='auto')throw Error('ChatGPT nur manuell oder auf Nachfrage starten.')
+    if(!prompt.trim())throw Error('Text fehlt')
+    if(!confirm('Diese Eingabe an ChatGPT senden? Nur bestätigen, wenn die zusätzliche Credit-Nutzung in den ChatGPT-Einstellungen deaktiviert ist. Die Anfrage nutzt dein Kontingent.\n\n'+prompt)) throw Error('Abgebrochen')
+    const result=await planRequest('prompt',{creditsDisabled:true,prompt},signal)
+    return {body:bounded(result.text)}
+  }
   if(op==='prompt'){
     if(!prompt.trim()) throw Error('Text eingeben oder verbinden');
     const res=await fetch('/api/prompt',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -369,8 +394,37 @@ export function quick(items) {
   api.select(node.id);
   return run(node);
 }
+async function planRequest(route,data,signal){
+  const res=await fetch('/plan/'+route,{
+    signal,redirect:'error',cache:'no-store',
+    ...(data&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  })
+  if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Workbench lokal mit Node starten.')
+  const result=await res.json()
+  if(!res.ok)throw Error(result.error||'Kontozugriff fehlgeschlagen')
+  return result
+}
 export function settings() {
-  const d=dialog('Lokale Integrationen');
+  const d=dialog('KI-Verbindungen')
+  el(d,'strong','ChatGPT-Abo · optional')
+  el(d,'p','Zusätzliche Credit-Nutzung in ChatGPT vorab deaktivieren. Die App kann diese Einstellung nicht selbst prüfen. Nur bestätigte Textanfragen verlassen den Rechner.')
+  const status=el(d,'p','Lokalen Status prüfen …')
+  planRequest('status').then(({connected})=>{
+    status.textContent=connected?'Für diese Sitzung verbunden':'Nicht verbunden'
+    if(connected)button(d,'Lokal abmelden',async()=>{await planRequest('logout',{});d.close()})
+    else button(d,'Mit ChatGPT anmelden',async()=>{
+      if(!confirm('Zusätzliche Credit-Nutzung in ChatGPT deaktiviert? Nur dann fortfahren.'))return
+      try{
+        const result=await planRequest('start',{creditsDisabled:true})
+        const auth=new URL(result.url)
+        if(auth.origin!=='https://auth.openai.com')throw Error('Ungültiger Anmeldeanbieter')
+        location.assign(auth)
+      }catch(e){status.textContent=e.message}
+    })
+  }).catch(e=>{status.textContent=e.message})
+  el(d,'hr')
+  el(d,'strong','Lokale Modelle')
+  el(d,'p','Qwen für Text, BK-SDM für Bilder, lokale Bildanalyse und Piper für Sprache benötigen jeweils die einmalige Einrichtung laut README.')
   el(d,'p','Bildprompt nutzt den lokalen Workbench-Dienst /api/prompt. Keine automatische Umschaltung auf kostenpflichtige APIs.');
   el(d,'p','Ollama · 127.0.0.1:11434 · nur lokal installierte Modelle. Cloud-Modelle sind ausgeschlossen.');
   el(d,'p','Stable Diffusion WebUI · 127.0.0.1:7860 · API-Modus mit einem lokal geladenen Modell. Nur der eigenen Workbench-Adresse Zugriff erlauben.');
@@ -477,7 +531,8 @@ export function properties(container,n) {
   };
   el(part,'strong',operations[n.op]||'Workflow');
   select(part,'Ausführung',Object.entries(modes),n.mode||'confirm',mode=>update({mode}));
-  if(n.mode==='auto' && !approved.has(n))
+  if(n.op==='plan')part.querySelector('option[value="auto"]')?.remove()
+  if(n.mode==='auto' && !approved.has(n) && n.op!=='plan')
     button(part,'Automatik für Sitzung aktivieren',()=>update({mode:'auto'}));
   const output=el(part,'output');
   const play=button(part,'Ausführen',()=>{
@@ -537,8 +592,9 @@ export function properties(container,n) {
     field(({condition:'Suchtext',audio:'Frequenzen (Hz)',script:'Textskript',loop:'Textskript',variable:'Wert',merge:'Trennzeichen'})[n.op]||'Anweisung','instruction');
   if(['script','loop'].includes(n.op))
     el(part,'small','Eine Zeile pro Befehl: trim, upper, lower, prefix Text, suffix Text, replace Alt => Neu. Maximal 64 Zeilen.');
+  if(n.op==='sequence')el(part,'small','Acht lokal erzeugte Bildvarianten als drei Sekunden WebM. Mit Bild verbinden und Zielmotiv beschreiben.')
   if(n.op==='cutout')el(part,'small','Entfernt Farben nahe der linken oberen Ecke.');
-  if(['image','edit','comfyAudio','comfyVideo'].includes(n.op))field('Negativer Prompt','negative');
+  if(['sequence','localImage','localEdit','image','edit','comfyAudio','comfyVideo'].includes(n.op))field('Negativer Prompt','negative');
   if(n.op==='comfyAudio'||n.op==='comfyVideo'){
     el(part,'small','Lokaler ComfyUI-Workflow (API-JSON). {{prompt}} und {{negative}} in Textfeldern, {{image}} im LoadImage-Node. Die Verknüpfung gilt bis zum Neuladen.');
     const input=el(part,'input');

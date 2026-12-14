@@ -1,3 +1,5 @@
+import {renderLocal} from './renderer.mjs'
+import {handlePlan} from './plan-access.mjs'
 import {launchDesktop} from './desktop.mjs'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
@@ -42,7 +44,12 @@ const server = createServer(async (req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Frame-Options','DENY')
-  if(req.method==='POST' && url.pathname==='/api/prompt'){
+  if(url.pathname.startsWith('/plan/')){
+    try {await handlePlan(req,res,url,origin)} catch {if(!res.headersSent)send(500,{error:'Anmeldung fehlgeschlagen'})}
+    return
+  }
+  const route=/^\/api\/(prompt|image|speech|vision)$/.exec(url.pathname)
+  if(req.method==='POST' && route){
     if(req.headers.origin!==origin || !req.headers['content-type']?.startsWith('application/json')) return send(403,{})
     if(busy) return send(429,{error:'Modell belegt'})
     busy=true
@@ -51,8 +58,13 @@ const server = createServer(async (req,res)=>{
     try {
       let body=''
       req.setEncoding('utf8')
-      for await(const part of req){ body+=part; if(body.length>16000) return send(413,{}) }
-      const input=JSON.parse(body).prompt
+      for await(const part of req){ body+=part; if(body.length>(route[1]==='prompt'?16000:24*1024*1024)) return send(413,{}) }
+      const job=JSON.parse(body)
+      if(route[1]!=='prompt'){
+        send(200,await renderLocal(route[1],job,abort.signal))
+        return
+      }
+      const input=job.prompt
       if(typeof input!=='string'||!input.trim())return send(400,{})
       send(200,{text:await prompt(input,abort.signal)})
     }catch(error){send(503,{error:error.message})}finally{busy=false}
