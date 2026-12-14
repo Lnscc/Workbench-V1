@@ -15,11 +15,11 @@ test('legacy boards survive individual export, reload and transfer', async t => 
     const page = await browser.newPage();
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
-      if (url.origin !== 'http://localhost' || !/^\/(index\.html|art[0-3]\.jpg)$/.test(url.pathname))
+      if (url.origin !== 'http://localhost' || !/^\/(legacy\.html|art[0-3]\.jpg)$/.test(url.pathname))
         return route.abort();
       return route.fulfill({ path: path.join(__dirname, '../dist', url.pathname) });
     });
-    await page.goto('http://localhost/index.html');
+    await page.goto('http://localhost/legacy.html');
     await page.waitForFunction(() => window.indexedDB && typeof db !== 'undefined' && db);
     page.setDefaultTimeout(5000);
     return page;
