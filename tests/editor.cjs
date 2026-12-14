@@ -27,6 +27,7 @@ test('browser to Windows profile transfer and persistence',async t=>{
     page.on('pageerror',err=>{errors.push(err.message);console.log(err.message)})
     page.on('console',m=>{if(m.type()==='error')console.log(m.text())})
     await page.goto('http://127.0.0.1:'+port+'/'+(desktop?'?desktop':''))
+    await page.locator('dialog.wb-library').getByText('Öffnen',{exact:true}).first().click()
     await page.locator('#layers button').first().waitFor()
     return page
   }
@@ -147,6 +148,7 @@ test('browser to Windows profile transfer and persistence',async t=>{
   const legacy=await fs.readFile(await (await pending).path())
   await desktop.goto('http://127.0.0.1:'+port+'/?desktop')
   await desktop.locator('#layers button').first().waitFor()
+  await desktop.locator('dialog.wb-library').getByText('Schließen',{exact:true}).click()
   await desktop.locator('#files').setInputFiles({name:'alt.json',mimeType:'application/json',buffer:legacy})
   await btn(desktop,'Zum aktuellen Projekt hinzufügen').click()
   await desktop.locator('#boards button').nth(2).waitFor()

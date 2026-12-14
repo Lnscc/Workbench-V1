@@ -475,6 +475,9 @@ try{
   open(await storage.init(api))
   $('state').textContent='Bereit'
   const result=new URLSearchParams(location.search).get('plan')
+  if(!result && performance.getEntriesByType('navigation')[0]?.type==='navigate'){
+    await storage.library()
+  }
   if(result){
     toast(result==='ok'?'ChatGPT verbunden':'Anmeldung fehlgeschlagen oder abgebrochen')
     history.replaceState(null,'',location.port==='48322'?'/?desktop':'/')
