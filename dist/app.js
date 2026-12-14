@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id)
 const uid = () => crypto.randomUUID()
 const copy = structuredClone
 const view = $('view'), world = $('world'), right = $('right')
-let p, baseline, selected = new Set(), past=[], future=[], tabs=[]
+let p, baseline, selected = new Set(), past=[], future=[]
 let x=0,y=0,z=1, lines=true, drag, toastTimer, revision=0
 const board = ()=>p.boards.find(b=>b.id===p.active)
 const chosen = ()=>board().items.filter(i=>selected.has(i.id))
@@ -30,7 +30,7 @@ function guard(fn){
 function button(parent,label,fn,title=label){
   const b=el('button',parent,label)
   b.title=title
-  const glyph={'Schließen':'x','Tab schließen':'x','Rückgängig':'arrow-u-up-left','Wiederholen':'arrow-u-up-right','Einstellungen und KI':'gear-six','Verkleinern':'minus','Vergrößern':'plus','Einpassen (F)':'corners-out'}[title]
+  const glyph={'Schließen':'x','Rückgängig':'arrow-u-up-left','Wiederholen':'arrow-u-up-right','Einstellungen und KI':'gear-six','Verkleinern':'minus','Vergrößern':'plus','Einpassen (F)':'corners-out'}[title]
   if(!label && typeof glyph==='string'){
     b.ariaLabel=title
     b.append(icon(glyph,19))
@@ -90,7 +90,7 @@ function open(pj){
   p=pj
   baseline=copy(p)
   selected.clear()
-  past=[];future=[];tabs=[p.active]
+  past=[];future=[]
   fit()
   render()
 }
@@ -275,15 +275,15 @@ function render(){
   el('span',$('project'),p.name)
   $('project').append(icon('folder',16))
   $('project').title='Projektbibliothek · '+p.name
-  $('boardsToggle').replaceChildren(icon('stack'))
+  $('project').ariaLabel=$('project').title
+  $('boardsToggle').replaceChildren(icon('squares-four',16))
   el('span',$('boardsToggle'),b.name)
   $('boardsToggle').append(icon('caret-down',14))
-  $('boardsToggle').title='Boards und Ebenen'
+  $('boardsToggle').title='Boards · '+b.name
+  $('boardsToggle').ariaLabel=$('boardsToggle').title
   $('boards').replaceChildren()
-  $('tabs').replaceChildren()
   $('layers').replaceChildren()
   world.replaceChildren()
-  tabs=[...new Set([...tabs,p.active])].filter(id=>p.boards.some(a=>a.id===id))
   const tree=p.boards.filter(a=>!a.parent).map(a=>[a,0])
   while(tree.length){
     const [a,depth]=tree.shift()
@@ -293,14 +293,26 @@ function render(){
     btn.classList.toggle('active',a===b)
     tree.unshift(...p.boards.filter(child=>child.parent===a.id).map(child=>[child,depth+1]))
   }
-  if(tabs.length>1)for(const id of tabs){
-    const a=p.boards.find(o=>o.id===id)
-    button($('tabs'),a.name,()=>activate(id)).classList.toggle('active',a===b)
-    if(tabs.length>1)button($('tabs'),'',()=>{
-      tabs=tabs.filter(key=>key!==id)
-      a===b?activate(tabs.at(-1)):render()
-    },'Tab schließen')
-  }
+  const actions=$('boardActions')
+  actions.replaceChildren()
+  button(actions,'Board umbenennen',()=>{
+    const s=prompt('Boardname',board().name)?.trim()
+    if(s){board().name=s;change()}
+  })
+  button(actions,'Unterboard erstellen',()=>newBoard(p.active))
+  button(actions,'Board verknüpfen',()=>menu('Board auswählen',p.boards.filter(b=>b!==board()).map(b=>[b.name,()=>add({k:'ref',boardId:b.id,t:b.name,w:180,h:46})])))
+  if(p.boards.length>1)button(actions,'Board löschen',()=>{
+    const old=board()
+    if(!confirm('Board „'+old.name+'“ und seine Elemente löschen?'))return
+    p.boards=p.boards.filter(b=>b!==old)
+    const ids=new Set(old.items.map(o=>o.id))
+    for(const b of p.boards){
+      if(b.parent===old.id)b.parent=old.parent
+      b.items=b.items.filter(o=>o.boardId!==old.id)
+      for(const o of b.items)if(o.inputs)o.inputs=o.inputs.filter(key=>!ids.has(key))
+    }
+    p.active=p.boards[0].id;selected.clear();fit();change()
+  })
   for(const i of b.items){
     const card=el('div',world)
     card.dataset.item=i.id;card.className='card'
@@ -328,6 +340,7 @@ function render(){
     layer.dataset.item=i.id
     $('layers').prepend(layer)
   }
+  if(!b.items.length)el('p',$('layers'),'Noch keine Ebenen')
   $('empty').hidden=!!b.items.length
   $('counts').textContent=p.boards.length+(p.boards.length===1?' Board · ':' Boards · ')+b.items.length+' Elemente'
   $('undo').disabled=!past.length
@@ -354,24 +367,6 @@ function properties(){
   if(!i){
     el('h2',right,'Arbeitsfläche')
     el('p',right,board().name)
-    button(right,'Board umbenennen',()=>{
-      const s=prompt('Boardname',board().name)?.trim()
-      if(s){board().name=s;change()}
-    })
-    button(right,'Unterboard erstellen',()=>newBoard(p.active))
-    button(right,'Board verknüpfen',()=>menu('Board auswählen',p.boards.filter(b=>b!==board()).map(b=>[b.name,()=>add({k:'ref',boardId:b.id,t:b.name,w:180,h:46})])))
-    if(p.boards.length>1)button(right,'Board löschen',()=>{
-      const old=board()
-      if(!confirm('Board „'+old.name+'“ und seine Elemente löschen?'))return
-      p.boards=p.boards.filter(b=>b!==old)
-      const ids=new Set(old.items.map(o=>o.id))
-      for(const b of p.boards){
-        if(b.parent===old.id)b.parent=old.parent
-        b.items=b.items.filter(o=>o.boardId!==old.id)
-        for(const o of b.items)if(o.inputs)o.inputs=o.inputs.filter(key=>!ids.has(key))
-      }
-      p.active=p.boards[0].id;fit();change()
-    })
     el('hr',right)
     el('h3',right,'Darstellung')
     const theme=el('select',right)
@@ -566,7 +561,7 @@ document.onkeydown=e=>{
 function drawer(show){
   if(show===!$('left').hidden)return
   $('left').hidden=!show
-  $('boardsToggle').setAttribute('aria-expanded',String(show))
+  $('layersToggle').setAttribute('aria-expanded',String(show))
 }
 function palette(item){
   const group=el('div',right)
@@ -603,14 +598,17 @@ function setup(){
   document.documentElement.dataset.theme=localStorage.getItem('theme')||'Minimal'
   $('platform').textContent=location.search.includes('desktop')?'Windows · Vorschau':'Web · Vorschau'
   $('project').onclick=guard(()=>{location.hash='projekte'})
-  $('newboard').append(icon('plus',19))
+  $('newboard').prepend(icon('plus',16))
   $('newboard').ariaLabel='Neues Board'
   $('newboard').onclick=()=>newBoard()
-  $('assets').onclick=guard(()=>storage.assets())
+  $('layersToggle').prepend(icon('stack',18))
+  $('boardMenu').addEventListener('click',e=>{
+    if(e.target.closest('button'))$('boardMenu').hidePopover()
+  },true)
   button($('boardTools'),'Übersicht',overview)
   button($('boardTools'),'Verlauf',()=>storage.history())
   const tools=$('tools')
-  $('boardsToggle').onclick=()=>drawer($('left').hidden)
+  $('layersToggle').onclick=()=>drawer($('left').hidden)
   document.addEventListener('pointerdown',e=>{
     if(!e.target.closest('#left,#switcher,dialog'))drawer(false)
   })

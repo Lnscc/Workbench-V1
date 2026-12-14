@@ -14,7 +14,7 @@ button{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 button:hover,button.active{background:var(--soft);border-color:var(--accent)}
 button:disabled{opacity:.42;cursor:default}
 .primary,.primary:hover{color:white;background:var(--accent);border-color:transparent}
-body > header button,#left button,#tabs button{border-color:transparent}
+body > header button,#left button{border-color:transparent}
 #actions{margin-left:auto}
 main{display:grid;grid-template-columns:212px minmax(0,1fr) 268px}
 aside{padding:14px 12px;overflow:auto}
@@ -31,8 +31,6 @@ hr{border:0;border-bottom:1px solid var(--line);margin:16px 0}
 #boardTools,.row{flex-wrap:wrap}
 #boardTools button{font-size:12px;color:var(--muted);padding:5px}
 #editor{display:grid;grid-template-rows:42px minmax(0,1fr);min-width:0}
-#tabs{overflow:auto;padding:0 6px;border-bottom:1px solid var(--line)}
-#tabs button{max-width:190px}
 #view{position:relative;overflow:hidden;touch-action:none;outline:none;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:20px 20px}
 [data-theme=Blueprint] #view{background-image:linear-gradient(to right,var(--line) 1px,transparent 1px),linear-gradient(to bottom,var(--line) 1px,transparent 1px)}
 #world{position:absolute;transform-origin:0 0}
@@ -57,7 +55,7 @@ dialog::backdrop{background:#0b152d55}
 #right h2,#right h3{margin-top:5px}
 #right button{white-space:normal}
 #right textarea[readonly]{min-height:110px}
-#left button.active,#tabs button.active{font-weight:600;color:var(--text);box-shadow:inset 3px 0 var(--accent)}
+#left button.active{font-weight:600;color:var(--text);box-shadow:inset 3px 0 var(--accent)}
 
 /* Inseln */
 :root[data-theme=Minimal]{--bg:#edf5f2;--text:#163632;--accent:#007e69;--line:#dce7e3;--dot:#c6d9d3;--muted:#526963;--r:10px}
@@ -77,8 +75,6 @@ body > header>*,#left,#right,#switcher,#zoom{background:var(--panel);box-shadow:
 #switcher,#left{left:24px}
 #switcher{max-width:42vw}
 #switcher button{border:0}
-#boardsToggle{max-width:calc(42vw - 56px)}
-#newboard{font-size:18px;padding:2px 8px;border-left:1px solid var(--line)!important}
 #zoom,#right{right:24px}
 #left,#right:not([hidden]){display:block;width:min(298px,90vw);max-height:calc(100dvh - 200px);padding:18px}
 #left[hidden],#right[hidden]{display:none}
@@ -130,7 +126,7 @@ body > footer{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);bor
 button{transition:background-color .15s,color .15s,box-shadow .15s}
 button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:active:not(:disabled){filter:brightness(.96)}
-button.icon-button,#actions button.icon-button,#switcher #newboard,#zoom button:not(#percent),.is-head button{
+button.icon-button,#actions button.icon-button,#zoom button:not(#percent),.is-head button{
  display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0
 }
 #actions,#zoom,#switcher{gap:2px;padding:6px}
@@ -139,12 +135,32 @@ button.icon-button,#actions button.icon-button,#switcher #newboard,#zoom button:
 #project span,#boardsToggle span,.node-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #project{max-width:clamp(144px,calc(50vw - 460px),240px)}
 
-#boardsToggle{max-width:calc(42vw - 52px)}
 #percent{min-width:56px;font-variant-numeric:tabular-nums}
-#zoom button:last-child,#newboard{border-left:1px solid var(--line);border-radius:0 10px 10px 0}
-#left .heading{margin:12px 0 4px;padding-top:12px}
-#tabs:empty{display:none}
-#tabs:empty+.heading{margin:0;border:0;padding:4px 8px}
+#zoom button:last-child{border-left:1px solid var(--line);border-radius:0 10px 10px 0}
+#left .heading,#boardMenu .heading{margin:0 0 8px;padding:4px 8px;border:0}
+#boardMenu{position:fixed;inset:84px auto auto 24px;margin:0;width:min(298px,92vw);max-height:calc(100dvh - 100px);padding:12px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px #08153620}
+#boardMenu button{border:0}
+#boardMenu .glyph,#layersToggle .glyph{margin-right:7px}
+#boards button.active{background:var(--soft);color:var(--accent);font-weight:600}
+#boardActions,#boardTools{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+#boardActions button{display:block;width:100%;text-align:left}
+#layersToggle,#newboard{display:flex;align-items:center}
+#newboard{color:var(--accent);background:var(--soft)}
+.brand{max-width:calc(50vw - 305px);gap:3px}
+.brand button{min-width:0;flex:0 1 auto}
+#boardsToggle{max-width:180px}
+#layers p{margin:8px}
+@media(max-width:1150px){
+ .brand{max-width:calc(100vw - 300px)}
+ #boardMenu{inset:68px auto auto 12px}
+}
+@media(max-width:760px){
+ .brand{max-width:calc(100vw - 194px)}
+ .brand>svg,#project span{display:none}
+ .brand #project{flex:none;border:0}
+ #boardsToggle{gap:4px}
+ #boardsToggle svg:first-child{display:none}
+}
 #left button .glyph,#right>button .glyph,.palette-menu>button .glyph{margin-right:8px}
 #left button,#right>button:not(.primary),#right details button{border:0;text-align:left;padding:9px 10px}
 #right>button.secondary{color:var(--text);background:var(--soft);text-align:center}
@@ -184,9 +200,8 @@ dialog.palette-menu::backdrop{background:#122c3640;backdrop-filter:blur(4px)}
  .brand{font-size:0;gap:2px}
  #actions .primary{font-size:0;gap:0;padding:9px}
  #project{max-width:calc(100vw - 262px)}
- #zoom button:not(#percent),#switcher #newboard{width:30px}
+ #zoom button:not(#percent){width:30px}
  #percent{min-width:44px}
- #boardsToggle{max-width:calc(42vw - 44px)}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 

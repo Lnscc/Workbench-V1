@@ -5,16 +5,18 @@
 <link rel="stylesheet" href="storage.css"><link rel="stylesheet" href="flow.css"></head>
 <body>
 <header>
-<div class="brand"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M5 10l6 13 5-11 5 11 6-13" stroke="white" fill="none" stroke-width="3"/></svg>Workbench <button id="project" title="Projektbibliothek"></button></div>
+<div class="brand"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M5 10l6 13 5-11 5 11 6-13" stroke="white" fill="none" stroke-width="3"/></svg><button id="project" title="Projektbibliothek"></button><button id="boardsToggle" popovertarget="boardMenu"></button></div>
 <nav id="tools" aria-label="Werkzeuge"></nav><div id="actions"></div>
 </header>
 <main>
-<aside id="left" hidden>
-<nav id="tabs"></nav>
-<div class="heading">Boards</div>
+<aside id="boardMenu" popover aria-label="Boards">
+<div class="heading">Boards<button id="newboard">Neues Board</button></div>
 <div id="boards"></div>
+<div id="boardActions"></div>
 <div id="boardTools"></div>
-<div class="heading">Ebenen<button id="assets">Medien</button></div>
+</aside>
+<aside id="left" hidden aria-label="Ebenen">
+<div class="heading">Ebenen</div>
 <div id="layers"></div>
 </aside>
 <section id="editor">
@@ -23,7 +25,7 @@
 <div id="zoom"></div></div>
 </section>
 <aside id="right"></aside>
-<nav id="switcher"><button id="boardsToggle" aria-controls="left" aria-expanded="false"></button><button id="newboard" title="Neues Board"></button></nav></main>
+<nav id="switcher"><button id="layersToggle" aria-controls="left" aria-expanded="false">Ebenen</button></nav></main>
 <footer><span id="state" role="status"></span><span id="counts"></span><span id="platform"></span></footer>
 <input id="files" type="file" multiple hidden>
 <div id="toast" role="status" hidden></div>
