@@ -57,23 +57,32 @@ export async function withRenderer(plan, client, note, env, fn, { offline, used 
   }
 }
 
-function onPath(name, env) {
-  const exts = process.platform === "win32" ? ["", ".cmd", ".exe"] : [""];
-  for (const dir of (env.PATH ?? "").split(path.delimiter)) {
+function excalidrawOnPath(env) {
+  const exts = process.platform === "win32" ? [".exe", ".cmd"] : [""];
+  for (const dir of (env.PATH ?? env.Path ?? "").split(path.delimiter)) {
+    if (!dir) continue;
     for (const ext of exts) {
-      const p = path.join(dir, name + ext);
+      const p = path.join(dir, "excalidraw" + ext);
       try {
         fs.accessSync(p, fs.constants.X_OK);
-        if (fs.statSync(p).isFile()) return p;
+        if (!fs.statSync(p).isFile()) continue;
+        if (ext !== ".cmd") return [p];
+        // Windows npm installs Unix and batch shims. Run the package entry
+        // with Node directly so user-supplied arguments never enter a shell.
+        const modules = path.basename(dir) === ".bin" ? path.dirname(dir) : path.join(dir, "node_modules");
+        const pkg = path.join(modules, "@excalidraw", "cli");
+        const { bin } = JSON.parse(fs.readFileSync(path.join(pkg, "package.json"), "utf8"));
+        const entry = path.resolve(pkg, typeof bin === "string" ? bin : bin.excalidraw);
+        if (fs.statSync(entry).isFile()) return [process.execPath, entry];
       } catch {}
     }
   }
   return null;
 }
 
-const run_ = (bin, args, { input, timeoutMs = 60000, env } = {}) =>
+const run_ = ([bin, ...prefix], args, { input, timeoutMs = 60000, env } = {}) =>
   new Promise((resolve) => {
-    const child = spawn(bin, args, { stdio: ["pipe", "pipe", "pipe"], env });
+    const child = spawn(bin, [...prefix, ...args], { stdio: ["pipe", "pipe", "pipe"], env });
     let out = "", err = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
@@ -97,7 +106,7 @@ const pngSize = (buf) => (buf.length > 24 && buf.toString("latin1", 1, 4) === "P
  * fonts. Returns null when it isn't available.
  */
 export async function officialRender(client, env, page, frame, scale) {
-  const bin = onPath("excalidraw", env);
+  const bin = excalidrawOnPath(env);
   if (!bin) return null;
   const help = await run_(bin, ["render", "--help"], { env, timeoutMs: 15000 });
   if (!/Excalidraw CLI/.test(help.out + help.err)) return null; // some other program named excalidraw

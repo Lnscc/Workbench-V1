@@ -13,14 +13,28 @@ after(async () => {
   for (const env of stops) await run(["stop"], { env });
 });
 
+function installCli(bin, script) {
+  let entry = path.join(bin, "excalidraw");
+  if (process.platform === "win32") {
+    // Model a global npm install, including the Unix shim Windows can't run.
+    fs.writeFileSync(entry, "#!/bin/sh\nexit 1\n");
+    fs.writeFileSync(entry + ".cmd", "@exit /b 1\r\n");
+    const pkg = path.join(bin, "node_modules", "@excalidraw", "cli");
+    fs.mkdirSync(pkg, { recursive: true });
+    fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ bin: { excalidraw: "cli.cjs" } }));
+    entry = path.join(pkg, "cli.cjs");
+  }
+  fs.writeFileSync(entry, "#!/usr/bin/env node\n" + script, { mode: 0o755 });
+}
+
 async function setup({ official = "real" } = {}) {
   const dir = tmpDir();
-  const bin = path.join(dir, "bin");
+  const bin = path.join(dir, "test bin");
   fs.mkdirSync(bin);
   const calls = path.join(dir, "calls.jsonl");
   if (official === "real") {
     // Behaves like `excalidraw render` from @excalidraw/cli: help text, stdin scene, --out file.
-    fs.writeFileSync(path.join(bin, "excalidraw"), `#!/usr/bin/env node
+    installCli(bin, `
 const fs = require("fs");
 const args = process.argv.slice(2);
 if (args.includes("--help")) { console.log("Excalidraw CLI  render"); process.exit(0); }
@@ -28,9 +42,10 @@ let input = ""; process.stdin.on("data", (d) => (input += d)).on("end", () => {
   fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ args, elements: JSON.parse(input).elements.length }) + "\\n");
   fs.writeFileSync(args[args.indexOf("--out") + 1], Buffer.from(${JSON.stringify(PNG_1x1)}, "base64"));
 });
-`, { mode: 0o755 });
+`);
   } else if (official === "impostor") {
-    fs.writeFileSync(path.join(bin, "excalidraw"), "#!/bin/sh\necho 'some other tool'\nexit 0\n", { mode: 0o755 });
+    installCli(bin, `require("fs").writeFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)));
+console.log("some other tool");`);
   }
   const pages = path.join(dir, "canvas");
   fs.mkdirSync(pages);
@@ -43,7 +58,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)).on("end", () => {
   }));
   const env = {
     ...process.env,
-    PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+    PATH: official === "none" ? bin : `${bin}${path.delimiter}${process.env.PATH}`,
     CHROME_PATH: path.join(dir, "no-chrome-here"),
     WORKBENCH_DIR: pages,
     WORKBENCH_PORT: String(await freePort()),
@@ -72,10 +87,11 @@ test("no tab, no Chrome: shot uses the official CLI with --fonts-url none and th
 
 test("no tab, no Chrome, no official CLI: --no-open exits 2 with the link", async () => {
   for (const official of ["none", "impostor"]) {
-    const { env } = await setup({ official });
+    const { env, calls } = await setup({ official });
     const r = await run(["shot", "board", "--no-open"], { env });
     assert.equal(r.code, 2, `${official}: ${r.stdout}`);
     assert.equal(JSON.parse(r.stdout).error.code, "no_canvas_open");
+    if (official === "impostor") assert.deepEqual(JSON.parse(fs.readFileSync(calls, "utf8")), ["render", "--help"]);
   }
 });
 
