@@ -14,12 +14,28 @@ const FORMATS = [
 ];
 const shellQuote = (s) => (/^[\w./:@-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`);
 
+const EXPORT_KEY = "workbench.export";
+function readPreferences() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(EXPORT_KEY)); } catch {}
+  return {
+    format: FORMATS.some((f) => f.key === saved?.format) ? saved.format : "png",
+    scale: [1, 2, 3].includes(saved?.scale) ? saved.scale : 2,
+    background: saved?.background !== false,
+    dark: saved?.dark === true,
+    padding: Number.isInteger(saved?.padding) && saved.padding >= 0 && saved.padding <= 400 ? saved.padding : 20,
+    titleOn: saved?.titleOn !== false,
+  };
+}
+
 export function ExportDialog({ page, onClose }) {
   const frames0 = React.useMemo(() => framesInOrder().map((f) => ({ id: f.id, name: f.name || f.id, on: true })), []);
-  const [fmt, setFmt] = React.useState("png");
+  const [o, setO] = React.useState(() => ({ ...readPreferences(), embed: false, title: page }));
+  const preferred = FORMATS.find((x) => x.key === o.format);
+  const f = preferred.deck && !frames0.length ? FORMATS[0] : preferred;
+  const fmt = f.key;
   const [what, setWhat] = React.useState(frames0.length ? "frames" : "page");
   const [frames, setFrames] = React.useState(frames0);
-  const [o, setO] = React.useState({ scale: 2, background: true, dark: false, padding: 20, embed: false, titleOn: true, title: page });
   const [stem, setStem] = React.useState(exportStem(page)); // project-a/overview -> project-a-overview
   const [info, setInfo] = React.useState(null);
   const [busy, setBusy] = React.useState(null);
@@ -27,7 +43,11 @@ export function ExportDialog({ page, onClose }) {
   const [dragging, setDragging] = React.useState(null);
   React.useEffect(() => { getJSON("/api/info").then(setInfo).catch(() => {}); }, []);
   const opt = (k) => (v) => setO((s) => ({ ...s, [k]: v }));
-  const f = FORMATS.find((x) => x.key === fmt);
+  // Keep page content and consent to embed the drawing local to this dialog.
+  const { format, scale, background, dark, padding, titleOn } = o;
+  React.useEffect(() => {
+    try { localStorage.setItem(EXPORT_KEY, JSON.stringify({ format, scale, background, dark, padding, titleOn })); } catch {}
+  }, [format, scale, background, dark, padding, titleOn]);
   const deck = Boolean(f.deck), image = !deck;
   const usesFrames = deck || what === "frames";
   const picked = frames.filter((x) => x.on);
@@ -148,7 +168,7 @@ export function ExportDialog({ page, onClose }) {
           h("div", { className: "xl-tiles" }, FORMATS.map((x) => {
             const needsFrames = x.deck && !frames.length;
             const off = x.key === "pdf" && info && !info.pdf;
-            return h("button", { key: x.key, className: "xl-tile" + (x.key === fmt ? " on" : "") + (off ? " off" : ""), disabled: needsFrames, onClick: () => setFmt(x.key), "data-testid": `export-format-${x.key}` },
+            return h("button", { key: x.key, className: "xl-tile" + (x.key === fmt ? " on" : "") + (off ? " off" : ""), disabled: needsFrames, onClick: () => opt("format")(x.key), "data-testid": `export-format-${x.key}` },
               h("b", null, x.name), h("span", null, needsFrames ? "needs frames" : off ? "needs Chrome" : x.sub));
           })),
           h("div", { className: "xl-section", style: { margin: "16px 0 4px" } }, "Options"),

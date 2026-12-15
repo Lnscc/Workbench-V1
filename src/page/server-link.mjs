@@ -8,6 +8,7 @@ import { queuePatch } from "./patch.mjs";
 import { handleExport, handleLibrarySheet, handleShow, loadLibraries } from "./render.mjs";
 import { handleMermaid } from "./mermaid.mjs";
 import { forgetPage, openPage, recentPages, rememberPage } from "./pages.mjs";
+import { moveSettings } from "./preferences.mjs";
 import { setTitle, setWaits } from "./ui/wait-banner.mjs";
 
 export function notice(html) {
@@ -103,6 +104,7 @@ function openStream() {
       });
       return;
     }
+    moveSettings(from, to);
     if (S.currentPage !== from) return;
     S.currentPage = to;
     const u = new URL(location.href);
@@ -117,6 +119,7 @@ function openStream() {
   events.addEventListener("page-deleted", async (e) => {
     const { page } = JSON.parse(e.data);
     forgetPage(page);
+    if (!page.endsWith(".md")) moveSettings(page);
     // The doc on screen was deleted: the drawing underneath comes back.
     if (page.endsWith(".md")) {
       const { docShown, hideDoc } = await import("./doc.mjs");

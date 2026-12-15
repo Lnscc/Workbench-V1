@@ -1114,6 +1114,54 @@ test("layout directives in a patch: place, align, grid with bound arrows, stack;
   await A.close();
 });
 
+test("preferences follow the browser, viewport and paper follow the board", { skip }, async (t) => {
+  const opened = await cli(["open", "prefs-one", "--no-open"]);
+  const url = new URL(opened.json.error?.url ?? opened.json.result.url);
+  url.searchParams.set("test", "1");
+  const context = await S.browser.newContext();
+  t.after(() => context.close());
+  const A = await context.newPage();
+  const ready = () => until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "editor ready" });
+  const state = () => A.evaluate(async () => {
+    const { S } = await import("/page/state.mjs");
+    const s = S.api.getAppState();
+    return [s.currentItemFontFamily, s.currentItemFillStyle, s.objectsSnapModeEnabled, s.viewBackgroundColor, s.zoom.value, s.scrollX];
+  });
+  await A.goto(url.href);
+  await ready();
+  await A.evaluate(async () => {
+    const { S } = await import("/page/state.mjs");
+    S.api.updateScene({ appState: { currentItemFontFamily: 200, currentItemFillStyle: "hachure",
+      objectsSnapModeEnabled: true, viewBackgroundColor: "#fff3bf", zoom: { value: 1.5 }, scrollX: 123 } });
+  });
+  await until(async () => (await state())[5] === 123, { what: "viewport changed" });
+  await A.keyboard.press("ControlOrMeta+Shift+KeyE");
+  await A.getByTestId("export-format-svg").click();
+  await A.getByTestId("export-padding").fill("42");
+  await A.getByTestId("export-embed").click();
+  assert.equal(await A.getByTestId("export-embed").isChecked(), true);
+  await A.reload();
+  await ready();
+  assert.deepEqual(await state(), [200, "hachure", true, "#fff3bf", 1.5, 123]);
+  await A.keyboard.press("ControlOrMeta+Shift+KeyE");
+  assert.equal(await A.getByTestId("export-padding").inputValue(), "42");
+  assert.equal(await A.getByTestId("export-embed").isChecked(), false);
+  await A.keyboard.press("Escape");
+  await A.evaluate(async () => (await import("/page/pages.mjs")).openPage("prefs-two"));
+  assert.deepEqual(await state(), [200, "hachure", true, "#ffffff", 1, 0]);
+  await A.evaluate(async () => (await import("/page/pages.mjs")).openPage("prefs-one"));
+  assert.deepEqual(await state(), [200, "hachure", true, "#fff3bf", 1.5, 123]);
+  for (const enabled of [true, false]) {
+    await A.mouse.click(800, 450);
+    await A.keyboard.press("ControlOrMeta+Quote");
+    const grid = () => A.evaluate(async () => (await import("/page/state.mjs")).S.api.getAppState().gridModeEnabled);
+    await until(async () => await grid() === enabled, { what: "grid toggled" });
+    await A.reload();
+    await ready();
+    assert.equal(await grid(), enabled);
+  }
+});
+
 test("Blueprint theme persists until Light mode is selected", { skip }, async () => {
   const opened = await cli(["open", "blueprint", "--no-open"]);
   const u = new URL(opened.json.error?.url ?? opened.json.result.url);

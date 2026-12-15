@@ -4,8 +4,9 @@ import { params, RENDERER, MAC, KEY_PAGES, KEY_PRESENT, KEY_EXPORT, S } from "./
 import { baseName, folderOf, shortFolder } from "/lib/names.mjs";
 import { EXCALIDRAW_FONTS } from "/lib/fonts.mjs";
 import { getJSON, connectEvents } from "./server-link.mjs";
-import { flushSync, onChange } from "./sync.mjs";
+import { editor, flushSync, onChange } from "./sync.mjs";
 import { listedPages, openPage } from "./pages.mjs";
+import { editorDefaults, inkDefaults, rememberSettings } from "./preferences.mjs";
 import { presenting, setPresent, stepFrame, togglePresent } from "./present.mjs";
 import { linkForSelection, onLinkOpen } from "./links.mjs";
 import { loadLibraries } from "./render.mjs";
@@ -83,11 +84,11 @@ function selectTheme(theme) {
   const appState = { theme: editorTheme() };
   if (theme === "blueprint") {
     regularColors = { currentItemStrokeColor: state.currentItemStrokeColor, currentItemBackgroundColor: state.currentItemBackgroundColor };
-    Object.assign(appState, blueprintDefaults);
+    Object.assign(appState, blueprintDefaults, inkDefaults(true));
     S.pageBackground = state.viewBackgroundColor;
     appState.viewBackgroundColor = "transparent";
   } else if (previous === "blueprint") {
-    Object.assign(appState, regularColors);
+    Object.assign(appState, regularColors, inkDefaults(false));
     appState.viewBackgroundColor = S.pageBackground;
   }
   if (state.theme !== appState.theme || appState.viewBackgroundColor !== undefined) {
@@ -105,6 +106,9 @@ function onEditorChange(elements, appState) {
     S.setUi((s) => ({ ...s, hasFrames: has }));
   }
   if (appState?.theme && appState.theme !== editorTheme()) selectTheme(appState.theme);
+  if (!RENDERER && S.currentPage && editor.state === "person" && !presenting() && !appState.viewModeEnabled) {
+    rememberSettings(appState, S.currentPage, themeNow === "blueprint", S.pageBackground);
+  }
   onChange();
 }
 
@@ -147,6 +151,7 @@ function Pill({ page, n, waiting, isMobile }) {
 }
 
 function App() {
+  const [defaults] = React.useState(() => ({ ...editorDefaults(), ...inkDefaults(themeNow === "blueprint") }));
   const themeMenu = h(MainMenu.Group, { title: "Theme" },
     themes.map((theme) => h(MainMenu.Item, {
       key: theme, onSelect: () => selectTheme(theme), "data-testid": "menu-" + theme,
@@ -202,6 +207,7 @@ function App() {
           currentItemRoughness: 0,
           currentItemFontFamily: EXCALIDRAW_FONTS.Helvetica,
           currentItemFillStyle: "solid",
+          ...defaults,
         } },
         onChange: onEditorChange,
         onLinkOpen,

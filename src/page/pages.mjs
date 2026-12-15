@@ -6,6 +6,7 @@ import { RENDERER, S } from "./state.mjs";
 import { getJSON, postJSON, reportUsed } from "./server-link.mjs";
 import { editorJob, flushSync, nextFrame } from "./sync.mjs";
 import { focusFrame } from "./present.mjs";
+import { boardDefaults } from "./preferences.mjs";
 import { hideDoc, isDocName, showDoc } from "./doc.mjs";
 
 // Pages this browser opened lately, newest first (for the page picker).
@@ -56,7 +57,7 @@ export async function openPage(name, frameId, { history: how = "push", heading, 
     u.hash = "";
     history.pushState(null, "", u.pathname + u.search);
   }
-  goTo(frameId);
+  if (frameId || !boardDefaults(name).viewport) goTo(frameId);
 }
 // Back and Forward: open the page the entry names, without adding an entry.
 if (!RENDERER) {
@@ -75,10 +76,14 @@ async function loadPage(name, hold, how = "push") {
   hold.enter("OPEN");
   const files = Object.values(scene.files || {});
   if (files.length) S.api.addFiles(files);
-  S.pageBackground = scene.appState?.viewBackgroundColor || "#ffffff";
+  const { viewport, viewBackgroundColor } = boardDefaults(name);
+  S.pageBackground = viewBackgroundColor || scene.appState?.viewBackgroundColor || "#ffffff";
   S.api.updateScene({
     elements: scene.elements,
-    appState: { viewBackgroundColor: document.body.classList.contains("blueprint") ? "transparent" : S.pageBackground },
+    appState: {
+      ...(viewport || { zoom: { value: 1 }, scrollX: 0, scrollY: 0 }),
+      viewBackgroundColor: document.body.classList.contains("blueprint") ? "transparent" : S.pageBackground,
+    },
     captureUpdate: CaptureUpdateAction.NEVER,
   });
   S.api.history.clear();
