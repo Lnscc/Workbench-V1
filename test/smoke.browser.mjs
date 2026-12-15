@@ -1840,6 +1840,14 @@ test("v0.3 patches: a redraw stacks re-created ids in the patch's order; pins; a
 });
 
 test("docs: a .md opens read-only in the tab at a heading; links go both ways; raw HTML is text; it reloads when the file changes; swiping never goes Back", { skip }, async () => {
+  // When run in isolation, the patch below needs an editor to receive it.
+  if (S.page.url() === "about:blank") {
+    const start = await cli(["open", "docboard", "--no-open"]);
+    const url = new URL(start.json.error?.url ?? start.json.result.url);
+    url.searchParams.set("test", "1");
+    await S.page.goto(url.href);
+    await until(() => T("ready"), { what: "editor for docboard" });
+  }
   const dir = S.env.WORKBENCH_DIR;
   fs.mkdirSync(path.join(dir, "notes"), { recursive: true });
   const md = (extra = "") => `# Spec\n\nIntro <script>window.pwned = 1</script> <b>bold</b>.\n\n[the board](?page=docboard&element=f1) · [bad](javascript:alert(1)) · [next](#3-requirements)\n\n${"Filler line.\n\n".repeat(80)}## 3 Requirements\n\nThe list.${extra}\n\n${"More.\n\n".repeat(80)}`;
