@@ -301,3 +301,14 @@ body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .editor-toolbar button.
 body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .editor-toolbar i.separator { border-left-color: #3a3a40; border-right-color: transparent; }
 body:has(.excalidraw.theme--dark) #doc .CodeMirror .doc-clash, body:has(.excalidraw.theme--dark) #doc .doc-clash-banner { background: #3a2a18; border-color: #5c3d1a; color: #e3e3e8; }
 body:has(.excalidraw.theme--dark) #doc .doc-clash-banner b { color: #fff; }
+
+.xl-port {
+  position: absolute; transform: translate(-50%, -50%); touch-action: none;
+  width: 18px; height: 18px; padding: 0; cursor: crosshair;
+  background: transparent; border: 0; display: grid; place-items: center;
+}
+.xl-port::after {
+  content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: #6554da; border: 2px solid white; box-shadow: 0 1px 4px #27205045;
+}
+.xl-port:hover::after { transform: scale(1.25); }

@@ -31,7 +31,7 @@ export function splitArrowBindings(skeleton, sceneById, { all = false } = {}) {
 
 // Bind an arrow's ends to elements: a straight line between the two boxes'
 // edges, aimed centre to centre, with the binding format this build uses.
-export function bindArrow(els, { id, start, end }, nonce) {
+export function bindArrow(els, { id, start, end, startPoint, endPoint }, nonce) {
   const arrow = els.get(id);
   if (!arrow) return;
   const GAP = 6;
@@ -48,8 +48,8 @@ export function bindArrow(els, { id, start, end }, nonce) {
     const t = Math.min(dx ? el.width / 2 / Math.abs(dx) : Infinity, dy ? el.height / 2 / Math.abs(dy) : Infinity);
     return [cx + dx * t + (dx / len) * GAP, cy + dy * t + (dy / len) * GAP];
   };
-  if (s) p0 = edge(s, aimE);
-  if (e) p1 = edge(e, aimS);
+  if (s) p0 = startPoint ?? edge(s, aimE);
+  if (e) p1 = endPoint ?? edge(e, aimS);
   const binding = (el, p) => ({ elementId: el.id, mode: "orbit", fixedPoint: [(p[0] - el.x) / el.width, (p[1] - el.y) / el.height] });
   els.set(id, {
     ...arrow,

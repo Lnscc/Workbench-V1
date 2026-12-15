@@ -2305,3 +2305,48 @@ test("docs: what changed on disk is tinted and fades, in Read and in the side-by
   assert.deepEqual(t.map(([tag, text]) => [tag, text]), [["LI", "Bullet three, from the agent"]], JSON.stringify(t));
   await A.close();
 });
+
+test("direct connectors and minimap navigation", { skip }, async () => {
+  const opened = await cli(["open", "connections", "--no-open"]);
+  const u = new URL(opened.json.error?.url ?? opened.json.result.url);
+  u.searchParams.set("test", "1");
+  const p = S.page;
+  await p.goto(u.href);
+  await until(() => p.evaluate(() => window.workbenchTest?.ready()), { what: "editor ready", timeout: 45000 });
+  const result = await cli(["patch", "connections", "--file", "-"], { stdin: JSON.stringify({ skeleton:
+    ["left", "right"].map((id,i) => ({ id, type: "rectangle", x: 420+400*i, y: 320, width: 160, height: 100,
+      backgroundColor: "#a5d8ff", fillStyle: "solid" })) }) });
+  assert.equal(result.code, 0, result.stdout);
+  const a = await client(500,370), b = await client(900,370);
+  await p.mouse.move(a.x,a.y);
+  const port = p.locator(".xl-port").nth(1);
+  await port.waitFor({ timeout: 4000 });
+  const box = await port.boundingBox();
+  await p.mouse.move(box.x+9,box.y+9);
+  await p.mouse.down();
+  await p.mouse.move(b.x,b.y,{ steps: 10 });
+  await p.locator('line[marker-end="url(#xl-tip)"]').waitFor({ state: "attached", timeout: 3000 });
+  await p.mouse.up();
+  const arrow = () => T("elements").then(es => es.find(e => e.type === "arrow"));
+  const first = await until(arrow, { what: "bound arrow", timeout: 3000 });
+  assert.equal(first.startBinding.elementId,"left");
+  assert.equal(first.endBinding.elementId,"right");
+  assert.equal(await T("tool"),"selection");
+  await p.keyboard.press("ControlOrMeta+z");
+  await until(async () => !(await arrow()), { what: "undo connection", timeout: 3000 });
+  await p.keyboard.press("ControlOrMeta+Shift+z");
+  await until(arrow, { what: "redo connection", timeout: 3000 });
+  await drag([900,370],[1000,470]);
+  await until(async () => (await arrow()).points.at(-1)[1] > 30, { what: "arrow follows shape", timeout: 3000 });
+  const before = await T("view");
+  await p.getByTestId("minimap").click({ position: { x: 125, y: 56 } });
+  await until(async () => (await T("view")).scrollX < before.scrollX, { what: "minimap pan", timeout: 3000 });
+  assert.equal((await T("view")).zoom, before.zoom);
+  await until(async () => {
+    const saved = await cli(["get", "connections", "--full"]);
+    return saved.json?.result?.elements.some(e => e.id === first.id && !e.isDeleted && e.points.at(-1)[1] > 30);
+  }, { what: "saved connection" });
+  await p.reload();
+  await until(() => p.evaluate(() => window.workbenchTest?.ready()), { what: "reloaded editor" });
+  assert.equal((await arrow()).endBinding.elementId, "right");
+});

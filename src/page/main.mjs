@@ -11,6 +11,8 @@ import { linkForSelection, onLinkOpen } from "./links.mjs";
 import { loadLibraries } from "./render.mjs";
 import { installTestHooks } from "./test-hooks.mjs";
 import { zoomWithWheel } from "./wheel.mjs";
+import { Connectors } from "./ui/connectors.mjs";
+import { Minimap } from "./ui/minimap.mjs";
 import { loadFonts, registerFonts } from "./fonts.mjs";
 import { PagePicker } from "./ui/page-picker.mjs";
 import { RenameDialog } from "./ui/rename.mjs";
@@ -206,6 +208,8 @@ function App() {
             h(MainMenu.DefaultItems.ToggleTheme, { allowSystemTheme: false }),
             h(MainMenu.DefaultItems.ChangeCanvasBackground)),
         RENDERER ? null : welcome(ui.page))),
+    !RENDERER && S.api && ui.page && !ui.page.endsWith(".md") && !ui.present && dialog === "canvas"
+      ? h(React.Fragment, { key: ui.page }, h(Connectors, { api: S.api }), h(Minimap, { api: S.api })) : null,
     ui.present && ui.presentPos ? h(PresentControls, { pos: ui.presentPos }) : null,
     !RENDERER && !ui.present && ui.waits.some((w) => w.page === ui.page) ? h(WaitBanner, { waits: ui.waits.filter((w) => w.page === ui.page) }) : null,
     dialog === "picker" ? h(PagePicker, { pages: ui.pages, docs: ui.docs, skipped: ui.skipped, current: ui.page, waiting: new Set(ui.waits.map((w) => w.page)), onClose: closeDialog, onNew: (folder) => newPage(folder) }) : null,
