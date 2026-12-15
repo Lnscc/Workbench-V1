@@ -6,6 +6,31 @@ const names = ["White", "Cyan", "Mint", "Yellow", "Peach", "Pink"];
 const darkNames = ["Navy", "Teal", "Forest", "Ochre", "Rust", "Berry"];
 export const blueprintDefaults = { currentItemStrokeColor: light[0], currentItemBackgroundColor: "transparent" };
 
+// Excalidraw 0.18 draws its grid directly on the static canvas and exposes no
+// grid colors. Scope the adjustment to that canvas and its full-span grid paths.
+// The editor still owns snapping, zoom, spacing and the Toggle Grid action.
+export function styleBlueprintGrid(api) {
+  const ctx = document.querySelector("#canvas canvas.excalidraw__canvas.static")?.getContext("2d");
+  if (!ctx) return;
+  const lineTo = ctx.lineTo;
+  ctx.lineTo = function (x, y) {
+    const major = this.strokeStyle === "#dddddd";
+    if ((major || this.strokeStyle === "#e5e5e5") && document.body.classList.contains("blueprint")) {
+      const { gridModeEnabled, gridSize } = api.getAppState();
+      // Grid lines end up to two cells past the viewport, in unshifted coordinates.
+      // It restores the context before drawing scene elements.
+      const { a, e, f } = this.getTransform();
+      const atEdge = (position, size) => position >= size / a - 1 && position <= size / a + 2 * gridSize + 1;
+      if (gridModeEnabled && e === 0 && f === 0 && a > 0 &&
+          (atEdge(x, this.canvas.width) || atEdge(y, this.canvas.height))) {
+        this.strokeStyle = major ? "#20476e" : "#1a426b";
+        this.setLineDash([]);
+      }
+    }
+    return lineTo.call(this, x, y);
+  };
+}
+
 function ink(color, onCard) {
   const index = Math.max(light.indexOf(color), dark.indexOf(color), 0);
   return (onCard ? dark : light)[index];

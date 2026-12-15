@@ -15,7 +15,7 @@ import { zoomWithWheel } from "./wheel.mjs";
 import { Connectors } from "./ui/connectors.mjs";
 import { Minimap } from "./ui/minimap.mjs";
 import { themedEditor } from "./theme-ink.mjs";
-import { BlueprintPalette, blueprintDefaults } from "./ui/blueprint.mjs";
+import { BlueprintPalette, blueprintDefaults, styleBlueprintGrid } from "./ui/blueprint.mjs";
 import { loadFonts, registerFonts } from "./fonts.mjs";
 import { PagePicker } from "./ui/page-picker.mjs";
 import { RenameDialog } from "./ui/rename.mjs";
@@ -190,6 +190,7 @@ function App() {
       h(Excalidraw, {
         onInitialize: async (a) => {
           S.api = RENDERER ? a : themedEditor(a);
+          if (!RENDERER) styleBlueprintGrid(a);
           try {
             await loadFonts(); // before the first page or patch measures any text
             const { pages } = await getJSON("/api/pages");

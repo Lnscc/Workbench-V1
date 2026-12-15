@@ -1245,6 +1245,66 @@ test("Blueprint adapts existing ink without saving display colors", { skip }, as
   await A.close();
 });
 
+test("Blueprint white ink survives Light and reload, paper tracks the viewport and snap grid", { skip }, async () => {
+  const page = "blueprint-paper";
+  const opened = await cli(["open", page, "--no-open"]);
+  const url = new URL(opened.json.error?.url ?? opened.json.result.url);
+  url.searchParams.set("test", "1");
+  const A = await S.context.newPage();
+  await A.goto(url.href);
+  const ready = () => until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "editor ready" });
+  const theme = async (name) => {
+    await A.click(".main-menu-trigger");
+    await A.getByTestId("menu-" + name).click();
+  };
+  const ink = () => A.evaluate(() => window.workbenchTest.elements()[0]?.strokeColor);
+  await ready();
+  await theme("blueprint");
+  await A.click("[data-testid=toolbar-text]");
+  await A.mouse.click(410, 220);
+  await A.keyboard.type("Blueprint");
+  await A.keyboard.press("Escape");
+  await A.mouse.click(800, 450);
+  await until(async () => await ink() === "#ffffff", { what: "white on Blueprint" });
+  await theme("light");
+  await until(async () => await ink() === "#112d50", { what: "dark ink on Light" });
+  const file = path.join(S.env.WORKBENCH_DIR, page + ".excalidraw");
+  await until(() => JSON.parse(fs.readFileSync(file, "utf8")).elements[0]?.strokeColor === "#ffffff",
+    { what: "white source ink on disk" });
+  await A.reload();
+  await ready();
+  assert.equal(await ink(), "#112d50");
+  await theme("blueprint");
+  await until(async () => await ink() === "#ffffff", { what: "white ink restored" });
+  const grid = () => A.evaluate(() => {
+    const canvas = document.querySelector("#canvas canvas.excalidraw__canvas.static");
+    const pixels = canvas.getContext("2d").getImageData(0, 0, 120, 120).data;
+    let lines = 0, white = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (!pixels[i + 3]) continue;
+      lines++;
+      if (pixels[i] > 100) white++;
+    }
+    return { lines, white };
+  });
+  assert.equal(await A.locator("#canvas .excalidraw").first().evaluate(e => getComputedStyle(e).backgroundImage), "none");
+  assert.equal((await grid()).lines, 0);
+  await A.mouse.click(800, 450);
+  await A.keyboard.press("ControlOrMeta+Quote");
+  await until(async () => (await grid()).lines > 0, { what: "visible blueprint grid" });
+  assert.equal((await grid()).white, 0);
+  await A.evaluate(async () => {
+    const { S } = await import("/page/state.mjs");
+    S.api.updateScene({ appState: { zoom: { value: 0.67 }, scrollX: -15, scrollY: 38 } });
+  });
+  await A.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  assert.equal((await grid()).white, 0);
+  await A.keyboard.press("ControlOrMeta+Quote");
+  await until(async () => (await grid()).lines === 0, { what: "plain blue paper" });
+  await theme("light");
+  await A.close();
+});
+
 test("Blueprint colors: white ink, accent, bound label, undo and card contrast", { skip }, async () => {
   const opened = await cli(["open", "blueprint-colors", "--no-open"]);
   const url = new URL(opened.json.error?.url ?? opened.json.result.url);

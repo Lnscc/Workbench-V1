@@ -341,9 +341,7 @@ body.blueprint .excalidraw {
   --color-primary-darker: #1372b9;
   --color-primary-lightest: #205889;
   --color-on-surface: #f1f8ff;
-  background: linear-gradient(to right, #20476e 1px, transparent 1px),
-              linear-gradient(to bottom, #20476e 1px, transparent 1px), #0e3661;
-  background-size: 20px 20px;
+  background: #0e3661;
 }
 body.blueprint :is(.xl-pill, .xl-present, .Island) { border-radius: 4px; }
 body.blueprint #canvas .xl-muted { color: #aecce7; }
