@@ -1114,6 +1114,125 @@ test("layout directives in a patch: place, align, grid with bound arrows, stack;
   await A.close();
 });
 
+test("Blueprint theme persists until Light mode is selected", { skip }, async () => {
+  const opened = await cli(["open", "blueprint", "--no-open"]);
+  const u = new URL(opened.json.error?.url ?? opened.json.result.url);
+  u.searchParams.set("test", "1");
+  const A = await S.context.newPage();
+  await A.setViewportSize({ width: 1600, height: 1000 });
+  await A.goto(u.href);
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await A.click(".main-menu-trigger");
+  await A.getByTestId("menu-blueprint").click();
+  await A.waitForSelector("body.blueprint .excalidraw:not(.theme--dark)");
+  await A.reload();
+  await A.waitForSelector("body.blueprint .excalidraw:not(.theme--dark)");
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "ready after reload" });
+  const paper = A.locator("canvas.excalidraw__canvas:not(.interactive)").first();
+  const alpha = () => paper.evaluate((canvas) => canvas.getContext("2d").getImageData(10, 10, 1, 1).data[3]);
+  assert.equal(await paper.evaluate((canvas) => getComputedStyle(canvas).mixBlendMode), "normal");
+  assert.equal(await paper.evaluate((canvas) => getComputedStyle(canvas).filter), "none");
+  await until(async () => await alpha() === 0, { what: "transparent Blueprint paper" });
+  await A.click(".main-menu-trigger");
+  await A.getByTestId("menu-dark").click();
+  await until(async () => await alpha() === 255, { what: "opaque Dark paper" });
+  await A.click(".main-menu-trigger");
+  await A.getByTestId("menu-blueprint").click();
+  await until(async () => await alpha() === 0, { what: "Blueprint from Dark" });
+  await A.mouse.click(400, 450);
+  await A.keyboard.press("Alt+Shift+KeyD");
+  await A.waitForSelector("body:not(.blueprint) .excalidraw.theme--dark");
+  await A.click(".main-menu-trigger");
+  await A.getByTestId("menu-blueprint").click();
+  await A.waitForSelector("body.blueprint .excalidraw:not(.theme--dark)");
+  fs.writeFileSync(path.join(S.env.WORKBENCH_DIR, "blueprint-check.md"), "# Blueprint");
+  u.searchParams.set("page", "blueprint-check.md");
+  await A.goto(u.href);
+  await A.waitForSelector("body.blueprint #doc");
+  await A.click(".main-menu-trigger");
+  await A.getByText("Light mode").click();
+  await A.waitForSelector("body:not(.blueprint) .excalidraw:not(.theme--dark)");
+  await A.close();
+});
+
+test("Blueprint adapts existing ink without saving display colors", { skip }, async () => {
+  const page = "theme-ink";
+  const opened = await cli(["open", page, "--no-open"]);
+  const url = new URL(opened.json.error?.url ?? opened.json.result.url);
+  url.searchParams.set("test", "1");
+  const A = await S.context.newPage();
+  await A.goto(url.href);
+  const ready = () => until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "editor ready" });
+  await ready();
+  const original = "#172b4d";
+  const skeleton = [
+    { type: "text", id: "heading", text: "Heading", x: 360, y: 170, strokeColor: original },
+    { type: "rectangle", id: "panel", x: 340, y: 290, width: 250, height: 110, backgroundColor: "#dbeefc", fillStyle: "solid" },
+    { type: "text", id: "caption", text: "Unbound", x: 360, y: 310, strokeColor: original },
+    { type: "arrow", id: "link", x: 380, y: 220, points: [[0, 0], [120, 0]], strokeColor: original },
+  ];
+  assert.equal((await cli(["patch", page, "--file", "-", "--no-open"], { stdin: JSON.stringify({ skeleton }) })).code, 0);
+  const theme = async (name) => {
+    await A.click(".main-menu-trigger");
+    await A.getByTestId("menu-" + name).click();
+  };
+  const ink = () => A.evaluate(() => Object.fromEntries(window.workbenchTest.elements().map(e => [e.id, e.strokeColor])));
+  await theme("blueprint");
+  await until(async () => (await ink()).heading === "#ffffff", { what: "light heading" });
+  assert.equal((await ink()).caption, original);
+  assert.equal((await ink()).link, "#ffffff");
+  await A.mouse.move(380, 180);
+  await A.mouse.down();
+  await A.mouse.move(420, 180, { steps: 8 });
+  await A.mouse.up();
+  const file = path.join(S.env.WORKBENCH_DIR, page + ".excalidraw");
+  const saved = () => JSON.parse(fs.readFileSync(file, "utf8")).elements.find(e => e.id === "heading");
+  await until(() => saved().x > 370, { what: "heading moved on disk" });
+  assert.equal(saved().strokeColor, original);
+  await A.reload();
+  await ready();
+  assert.equal((await ink()).heading, "#ffffff");
+  await theme("light");
+  await until(async () => (await ink()).heading === original, { what: "original ink restored" });
+  await A.close();
+});
+
+test("Blueprint colors: white ink, accent, bound label, undo and card contrast", { skip }, async () => {
+  const opened = await cli(["open", "blueprint-colors", "--no-open"]);
+  const url = new URL(opened.json.error?.url ?? opened.json.result.url);
+  url.searchParams.set("test", "1");
+  const A = await S.context.newPage();
+  await A.goto(url.href);
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "editor ready" });
+  const elements = () => A.evaluate(() => window.workbenchTest.elements());
+  const stroke = () => A.locator('[data-openpopup="elementStroke"]').first().click();
+  await A.click(".main-menu-trigger");
+  await A.getByTestId("menu-blueprint").click();
+  await A.click("[data-testid=toolbar-text]");
+  await A.mouse.click(410, 180);
+  await A.keyboard.type("Projektplanung");
+  await A.keyboard.press("Escape");
+  await until(async () => (await elements())[0]?.strokeColor === "#ffffff", { what: "white text" });
+  await A.mouse.click(800, 450);
+  await A.mouse.click(465, 179);
+  await A.keyboard.press("s");
+  await A.getByTestId("bp-stroke-1").click();
+  await until(async () => (await elements())[0].strokeColor === "#84e6ff", { what: "cyan ink" });
+  await stroke();
+  await A.getByTestId("bp-label-3").click();
+  await until(async () => (await elements()).length === 2, { what: "bound label" });
+  const [box, label] = await elements();
+  assert.equal(box.backgroundColor, "#ffea99");
+  assert.equal(label.containerId, box.id);
+  assert.equal(label.strokeColor, "#064555");
+  await A.keyboard.press("ControlOrMeta+z");
+  await until(async () => (await elements()).length === 1, { what: "undo label" });
+  assert.equal((await elements())[0].strokeColor, "#84e6ff");
+  await A.click(".main-menu-trigger");
+  await A.getByTestId("menu-light").click();
+  await A.close();
+});
+
 test("branding: the tab title and favicon, the mark in the pill, About Workbench", { skip }, async () => {
   const opened = await cli(["open", "board", "--no-open"]);
   const u = new URL(opened.json.error?.url ?? opened.json.result.url);
@@ -1133,7 +1252,7 @@ test("branding: the tab title and favicon, the mark in the pill, About Workbench
   await A.click(".main-menu-trigger");
   // Our items in File-menu order; About sits with Excalidraw's Help, below them.
   assert.deepEqual(await A.$$eval('[data-testid^="menu-"]', (els) => els.map((e) => e.dataset.testid)),
-    ["menu-new-page", "menu-pages", "menu-rename", "menu-export", "menu-present", "menu-about"]);
+    ["menu-new-page", "menu-pages", "menu-rename", "menu-export", "menu-present", "menu-about", "menu-light", "menu-dark", "menu-blueprint"]);
   await A.click('[data-testid="menu-about"]');
   await A.waitForSelector('[data-testid="about-dialog"]');
   assert.equal(await A.getAttribute('[data-testid="about-dialog"]', "aria-label"), "About Workbench");
@@ -1897,7 +2016,7 @@ test("docs: a .md opens read-only in the tab at a heading; links go both ways; r
   // The menu on a doc is the doc's: new, open, rename, the theme, about; nothing from the canvas.
   await A.click(".main-menu-trigger");
   const items = await A.$$eval(".dropdown-menu-item", (els) => els.map((e) => e.textContent.trim()));
-  assert.deepEqual(items.map((t) => t.replace(/\s*(Cmd|Ctrl|Shift)\+.*$/, "")), ["New page…", "Open page…", "Rename or move this doc…", "Dark mode", "About Workbench"]);
+  assert.deepEqual(items.map((t) => t.replace(/\s*(Cmd|Ctrl|Shift)\+.*$/, "")), ["New page…", "Open page…", "Rename or move this doc…", "Light mode✓", "Dark mode", "Blueprint", "About Workbench"]);
   // Rename it from the menu: the file moves, the tab follows, .md stays.
   await A.click("[data-testid=menu-rename]");
   await A.fill("[data-testid=rename-name]", "renamed");

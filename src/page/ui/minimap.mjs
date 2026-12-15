@@ -26,6 +26,7 @@ function fit(elements, x, y, w, h) {
 
 export function Minimap({ api }) {
   const ref = React.useRef(null);
+  const blueprint = document.body.classList.contains("blueprint");
   React.useEffect(() => {
     const canvas = ref.current, ctx = canvas.getContext("2d");
     let frame, map, pointer;
@@ -40,10 +41,10 @@ export function Minimap({ api }) {
       const { scale, ox, oy } = map;
       const dark = state.theme === "dark";
       ctx.setTransform(2, 0, 0, 2, 0, 0);
-      ctx.fillStyle = dark ? "#232329" : "#fff";
+      ctx.fillStyle = blueprint ? "#112d50" : dark ? "#232329" : "#fff";
       ctx.fillRect(0, 0, W, H);
       ctx.translate(ox, oy);
-      ctx.fillStyle = ctx.strokeStyle = dark ? "#b9bbc8" : "#74798c";
+      ctx.fillStyle = ctx.strokeStyle = blueprint ? "#aecce7" : dark ? "#b9bbc8" : "#74798c";
       for (const el of elements) {
         if (el.points?.length) {
           ctx.beginPath();
@@ -55,8 +56,8 @@ export function Minimap({ api }) {
           else ctx.fillRect(...box);
         }
       }
-      ctx.fillStyle = "rgba(116, 100, 255, .13)";
-      ctx.strokeStyle = dark ? "#b2a7ff" : "#6554e8";
+      ctx.fillStyle = blueprint ? "#1372b944" : "rgba(116, 100, 255, .13)";
+      ctx.strokeStyle = blueprint ? "#82ceff" : dark ? "#b2a7ff" : "#6554e8";
       ctx.lineWidth = 1.5;
       ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
       ctx.strokeRect(x * scale, y * scale, w * scale, h * scale);
@@ -97,12 +98,12 @@ export function Minimap({ api }) {
       canvas.removeEventListener("pointermove", pan);
       canvas.removeEventListener("lostpointercapture", end);
     };
-  }, [api]);
+  }, [api, blueprint]);
   return h("canvas", {
     ref, width: W * 2, height: H * 2, "data-testid": "minimap",
     title: "Minimap · Click or drag to pan",
     style: {
-      position: "fixed", right: 16, bottom: 64, zIndex: 3, width: "min(180px, 32vw)", height: "auto",
+      position: "fixed", right: 16, zIndex: 3, width: "min(180px, 32vw)", height: "auto",
       borderRadius: 10, boxShadow: "0 0 0 1px #8883, 0 3px 14px #0002", cursor: "crosshair", touchAction: "none",
     },
   });

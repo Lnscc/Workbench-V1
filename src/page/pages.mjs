@@ -75,9 +75,10 @@ async function loadPage(name, hold, how = "push") {
   hold.enter("OPEN");
   const files = Object.values(scene.files || {});
   if (files.length) S.api.addFiles(files);
+  S.pageBackground = scene.appState?.viewBackgroundColor || "#ffffff";
   S.api.updateScene({
     elements: scene.elements,
-    appState: { viewBackgroundColor: scene.appState?.viewBackgroundColor || "#ffffff" },
+    appState: { viewBackgroundColor: document.body.classList.contains("blueprint") ? "transparent" : S.pageBackground },
     captureUpdate: CaptureUpdateAction.NEVER,
   });
   S.api.history.clear();

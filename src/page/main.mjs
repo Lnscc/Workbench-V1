@@ -1,5 +1,5 @@
 // No build step: the browser loads these modules straight from the server.
-import { React, h, createRoot, Excalidraw, MainMenu, WelcomeScreen } from "./deps.mjs";
+import { React, h, createRoot, CaptureUpdateAction, Excalidraw, MainMenu, WelcomeScreen } from "./deps.mjs";
 import { params, RENDERER, MAC, KEY_PAGES, KEY_PRESENT, KEY_EXPORT, S } from "./state.mjs";
 import { baseName, folderOf, shortFolder } from "/lib/names.mjs";
 import { EXCALIDRAW_FONTS } from "/lib/fonts.mjs";
@@ -13,6 +13,8 @@ import { installTestHooks } from "./test-hooks.mjs";
 import { zoomWithWheel } from "./wheel.mjs";
 import { Connectors } from "./ui/connectors.mjs";
 import { Minimap } from "./ui/minimap.mjs";
+import { themedEditor } from "./theme-ink.mjs";
+import { BlueprintPalette, blueprintDefaults } from "./ui/blueprint.mjs";
 import { loadFonts, registerFonts } from "./fonts.mjs";
 import { PagePicker } from "./ui/page-picker.mjs";
 import { RenameDialog } from "./ui/rename.mjs";
@@ -62,11 +64,37 @@ document.addEventListener("keydown", (ev) => {
   stepFrame(delta);
 }, true);
 
-// The theme the person picked (light or dark) outlives a refresh: this browser
-// remembers it. The export renderer always starts light.
+// Blueprint uses Excalidraw's light ink rendering. Keep the grid local to the UI.
 const THEME_KEY = "workbench.theme";
-const savedTheme = () => (!RENDERER && localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
-let themeNow = savedTheme();
+const savedTheme = RENDERER ? "light" : localStorage.getItem(THEME_KEY);
+const themes = ["light", "dark", "blueprint"];
+let themeNow = themes.includes(savedTheme) ? savedTheme : "light";
+const editorTheme = () => themeNow === "blueprint" ? "light" : themeNow;
+document.body.classList.toggle("blueprint", themeNow === "blueprint");
+let regularColors = { currentItemStrokeColor: "#1e1e1e", currentItemBackgroundColor: "transparent" };
+
+function selectTheme(theme) {
+  if (theme === themeNow || RENDERER) return;
+  const previous = themeNow;
+  themeNow = theme;
+  localStorage.setItem(THEME_KEY, theme);
+  document.body.classList.toggle("blueprint", theme === "blueprint");
+  const state = S.api.getAppState();
+  const appState = { theme: editorTheme() };
+  if (theme === "blueprint") {
+    regularColors = { currentItemStrokeColor: state.currentItemStrokeColor, currentItemBackgroundColor: state.currentItemBackgroundColor };
+    Object.assign(appState, blueprintDefaults);
+    S.pageBackground = state.viewBackgroundColor;
+    appState.viewBackgroundColor = "transparent";
+  } else if (previous === "blueprint") {
+    Object.assign(appState, regularColors);
+    appState.viewBackgroundColor = S.pageBackground;
+  }
+  if (state.theme !== appState.theme || appState.viewBackgroundColor !== undefined) {
+    S.api.updateScene({ elements: S.api.getSceneElementsIncludingDeleted(), appState, captureUpdate: CaptureUpdateAction.NEVER });
+  }
+  S.setUi((s) => ({ ...s }));
+}
 
 // Present is greyed out on a page without frames; its tooltip says why.
 let hasFramesNow = false;
@@ -76,10 +104,7 @@ function onEditorChange(elements, appState) {
     hasFramesNow = has;
     S.setUi((s) => ({ ...s, hasFrames: has }));
   }
-  if (appState?.theme && appState.theme !== themeNow && !RENDERER) {
-    themeNow = appState.theme;
-    localStorage.setItem(THEME_KEY, themeNow);
-  }
+  if (appState?.theme && appState.theme !== editorTheme()) selectTheme(appState.theme);
   onChange();
 }
 
@@ -122,6 +147,12 @@ function Pill({ page, n, waiting, isMobile }) {
 }
 
 function App() {
+  const themeMenu = h(MainMenu.Group, { title: "Theme" },
+    themes.map((theme) => h(MainMenu.Item, {
+      key: theme, onSelect: () => selectTheme(theme), "data-testid": "menu-" + theme,
+      icon: h("span", { className: "xl-swatch " + theme, "aria-hidden": true }),
+      shortcut: themeNow === theme ? "✓" : undefined,
+    }, theme === "blueprint" ? "Blueprint" : theme === "dark" ? "Dark mode" : "Light mode")));
   const [ui, set] = React.useState({ pages: [], docs: [], skipped: [], page: null, present: false, presentPos: null, hasFrames: false, waits: [] });
   const [dialog, setDialog] = React.useState(dialogs.state);
   React.useEffect(() => dialogs.subscribe(setDialog), []);
@@ -153,7 +184,7 @@ function App() {
     h("div", { id: "canvas" },
       h(Excalidraw, {
         onInitialize: async (a) => {
-          S.api = a;
+          S.api = RENDERER ? a : themedEditor(a);
           try {
             await loadFonts(); // before the first page or patch measures any text
             const { pages } = await getJSON("/api/pages");
@@ -166,7 +197,8 @@ function App() {
           }
         },
         initialData: { appState: {
-          theme: themeNow,
+          theme: editorTheme(),
+          ...(themeNow === "blueprint" ? blueprintDefaults : {}),
           currentItemRoughness: 0,
           currentItemFontFamily: EXCALIDRAW_FONTS.Helvetica,
           currentItemFillStyle: "solid",
@@ -187,7 +219,8 @@ function App() {
               h(MainMenu.Item, { onSelect: () => newPage(), "data-testid": "menu-new-page" }, "New page…"),
               h(MainMenu.Item, { onSelect: S.openPicker, shortcut: KEY_PAGES, "data-testid": "menu-pages" }, "Open page…"),
               h(MainMenu.Item, { onSelect: () => openDialog("RENAME"), "data-testid": "menu-rename" }, "Rename or move this doc…"),
-              h(MainMenu.DefaultItems.ToggleTheme, { allowSystemTheme: false })),
+            ),
+            themeMenu,
             h(MainMenu.Separator),
             aboutItem)
           : h(MainMenu, null,
@@ -205,11 +238,13 @@ function App() {
             aboutItem,
             h(MainMenu.DefaultItems.ClearCanvas),
             h(MainMenu.Separator),
-            h(MainMenu.DefaultItems.ToggleTheme, { allowSystemTheme: false }),
-            h(MainMenu.DefaultItems.ChangeCanvasBackground)),
+            themeMenu,
+            themeNow !== "blueprint" && h(MainMenu.DefaultItems.ChangeCanvasBackground)),
         RENDERER ? null : welcome(ui.page))),
     !RENDERER && S.api && ui.page && !ui.page.endsWith(".md") && !ui.present && dialog === "canvas"
       ? h(React.Fragment, { key: ui.page }, h(Connectors, { api: S.api }), h(Minimap, { api: S.api })) : null,
+    themeNow === "blueprint" && S.api && !ui.present && !ui.page?.endsWith(".md") && dialog === "canvas"
+      ? h(BlueprintPalette, { api: S.api }) : null,
     ui.present && ui.presentPos ? h(PresentControls, { pos: ui.presentPos }) : null,
     !RENDERER && !ui.present && ui.waits.some((w) => w.page === ui.page) ? h(WaitBanner, { waits: ui.waits.filter((w) => w.page === ui.page) }) : null,
     dialog === "picker" ? h(PagePicker, { pages: ui.pages, docs: ui.docs, skipped: ui.skipped, current: ui.page, waiting: new Set(ui.waits.map((w) => w.page)), onClose: closeDialog, onNew: (folder) => newPage(folder) }) : null,

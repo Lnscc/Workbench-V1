@@ -27,6 +27,7 @@ export const KEY_EXPORT = MAC ? "Cmd+Shift+E" : "Ctrl+Shift+E";
 export const S = {
   api: null, // the visible editor
   currentPage: null,
+  pageBackground: "#ffffff",
   known: new Map(), // id -> version we last sent to / received from the server
   connected: false, // the event stream is open to the server serving this tab's folder
   lastInputAt: 0, // when the person last did something that can edit (see sync.mjs, settling)

@@ -1,5 +1,9 @@
 html, body, #root { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
 #canvas { height: 100%; }
+canvas[data-testid="minimap"] { bottom: 64px; }
+@media (max-width: 730px) {
+  canvas[data-testid="minimap"] { bottom: 112px; }
+}
 /* Our controls inside Excalidraw's top corners (renderTopLeftUI / renderTopRightUI). */
 .xl-pill, .xl-present { height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px;
   border: 1px solid var(--default-border-color, #e0e0e0); background: var(--island-bg-color, #fff); color: var(--text-primary-color, #1e1e1e);
@@ -15,7 +19,8 @@ html, body, #root { margin: 0; height: 100%; font-family: system-ui, sans-serif;
 /* Present looks like the rest of the editor's buttons (theme colours, light and
    dark); on a page without frames it is muted. */
 .xl-present { font-weight: 500; }
-.xl-present.off { color: var(--color-gray-50, #868e96); font-weight: 400; }
+.xl-present.off { color: #606974; font-weight: 400; }
+:is(.theme--dark, .blueprint) .xl-present.off { color: #aec0d2; }
 .xl-tipwrap { position: relative; display: inline-flex; }
 .xl-tip { display: none; position: absolute; top: 44px; right: 0; z-index: 30; width: 300px; padding: 10px 12px; border-radius: 8px;
   background: #1e1e1e; color: #fff; font: 13px/1.45 system-ui, sans-serif; text-align: left; white-space: normal; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
@@ -29,7 +34,7 @@ html, body, #root { margin: 0; height: 100%; font-family: system-ui, sans-serif;
   --xm-line: #ced4da; --xm-line-soft: #dee2e6; --xm-rule: #f1f3f5; --xm-rule-strong: #e9ecef; --xm-field: #fff; --xm-chip: #f8f9fa;
   --xm-hl: #f1f0ff; --xm-accent: #6965db; --xm-primary: #6965db; --xm-err: #c92a2a; --xm-err-bg: #fff5f5; --xm-danger: #e03131;
   --xm-shade: rgba(30,30,30,.35); --xm-shadow: 0 12px 40px rgba(0,0,0,.25); }
-body:has(.excalidraw.theme--dark) .xl-backdrop { --xm-bg: #232329; --xm-fg: #e3e3e8; --xm-soft: #c1c2c5; --xm-muted: #8b929a; --xm-faint: #5c5f66;
+body:is(.blueprint, :has(.excalidraw.theme--dark)) .xl-backdrop { --xm-bg: #232329; --xm-fg: #e3e3e8; --xm-soft: #c1c2c5; --xm-muted: #8b929a; --xm-faint: #5c5f66;
   --xm-line: #3d3d45; --xm-line-soft: #34343b; --xm-rule: #2e2e33; --xm-rule-strong: #34343b; --xm-field: #1c1c20; --xm-chip: #2b2b31;
   --xm-hl: #2b2a4a; --xm-accent: #a8a5ff; --xm-primary: #6965db; --xm-err: #ff8787; --xm-err-bg: #3b1f22; --xm-danger: #ff6b6b;
   --xm-shade: rgba(0,0,0,.55); --xm-shadow: 0 12px 40px rgba(0,0,0,.6); color-scheme: dark; }
@@ -126,7 +131,7 @@ a.xl-row { color: inherit; text-decoration: none; }
 .xl-about code { font: 12px ui-monospace, Menlo, monospace; background: var(--xm-rule); padding: 1px 5px; border-radius: 4px; }
 .xl-about footer { align-items: center; }
 /* The lockup is an image with a dark wordmark: on a dark modal, the filter Excalidraw puts on a dark canvas. */
-body:has(.excalidraw.theme--dark) .xl-lockup { filter: invert(93%) hue-rotate(180deg); }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) .xl-lockup { filter: invert(93%) hue-rotate(180deg); }
 
 /* The welcome screen on an empty page: our logo and wordmark in Excalidraw's own layout. */
 .xl-welcome-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; font: 600 44px system-ui, sans-serif; color: var(--color-on-surface, #1e1e1e); }
@@ -170,13 +175,13 @@ body:has(.xl-wait) .excalidraw .HintViewer { visibility: hidden; }
 .xl-waiting { margin-left: 8px; font-size: 12px; color: #7048e8; }
 .xl-pill .xl-pill-waiting { color: #7048e8; font-weight: 600; }
 /* The banner sits outside Excalidraw's themed container: follow its dark theme by hand. */
-body:has(.excalidraw.theme--dark) .xl-wait { background: #232329; color: #e9ecef; border-color: #4c3d80; border-left-color: #9775fa; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
-body:has(.excalidraw.theme--dark) .xl-wait-icon { background: #2e2747; border-color: #4c3d80; }
-body:has(.excalidraw.theme--dark) .xl-wait-from { color: #b197fc; }
-body:has(.excalidraw.theme--dark) .xl-wait-done { background: #7950f2; }
-body:has(.excalidraw.theme--dark) .xl-wait-done:hover { background: #9775fa; }
-body:has(.excalidraw.theme--dark) .xl-wait-frame { border-color: #9775fa; }
-body:has(.excalidraw.theme--dark) .xl-pill .xl-pill-waiting { color: #b197fc; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) .xl-wait { background: #232329; color: #e9ecef; border-color: #4c3d80; border-left-color: #9775fa; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) .xl-wait-icon { background: #2e2747; border-color: #4c3d80; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) .xl-wait-from { color: #b197fc; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) .xl-wait-done { background: #7950f2; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) .xl-wait-done:hover { background: #9775fa; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) .xl-wait-frame { border-color: #9775fa; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) .xl-pill .xl-pill-waiting { color: #b197fc; }
 
 /* A markdown doc over the canvas (?page=<name>.md). It sits under
    Excalidraw's UI layer (z 4), whose parts are hidden while it shows, all but
@@ -270,37 +275,37 @@ body.doc-editing #doc .doc-edit { display: block; }
 html, body { overscroll-behavior-x: none; }
 
 /* A doc in the dark theme: it follows the theme picked on the drawings. */
-body:has(.excalidraw.theme--dark) #doc { background: #121212; color: #e3e3e8; }
-body:has(.excalidraw.theme--dark) #doc .doc-top { background: linear-gradient(#121212 78%, rgba(18,18,18,0)); }
-body:has(.excalidraw.theme--dark) #doc .markdown a { color: #a5b4fc; }
-body:has(.excalidraw.theme--dark) #doc .markdown h1, body:has(.excalidraw.theme--dark) #doc .markdown h2 { border-bottom-color: #2e2e33; }
-body:has(.excalidraw.theme--dark) #doc .markdown code { background: #26262b; }
-body:has(.excalidraw.theme--dark) #doc .markdown pre { background: #1c1c20; }
-body:has(.excalidraw.theme--dark) #doc .markdown th, body:has(.excalidraw.theme--dark) #doc .markdown td { border-color: #2e2e33; }
-body:has(.excalidraw.theme--dark) #doc .markdown th { background: #1c1c20; }
-body:has(.excalidraw.theme--dark) #doc .markdown blockquote { color: #a1a1aa; border-left-color: #3a3a40; }
-body:has(.excalidraw.theme--dark) #doc .doc-mode, body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .editor-toolbar,
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .CodeMirror, body:has(.excalidraw.theme--dark) #doc .doc-preview { background: #1c1c20; color: #e3e3e8; border-color: #2e2e33; }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .editor-statusbar { background: #121212; }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .editor-toolbar { box-shadow: 0 -24px 0 #121212; }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .CodeMirror-cursor { border-left-color: #e3e3e8; }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .editor-toolbar button.doc-tb { color: #c1c2c5; }
-body:has(.excalidraw.theme--dark) #doc .CodeMirror .doc-merged { --doc-tint: #1f3326; }
-body:has(.excalidraw.theme--dark) #doc .markdown .doc-changed { --doc-tint: #1f3326; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc { background: #121212; color: #e3e3e8; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .doc-top { background: linear-gradient(#121212 78%, rgba(18,18,18,0)); }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown a { color: #a5b4fc; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown h1, body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown h2 { border-bottom-color: #2e2e33; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown code { background: #26262b; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown pre { background: #1c1c20; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown th, body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown td { border-color: #2e2e33; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown th { background: #1c1c20; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown blockquote { color: #a1a1aa; border-left-color: #3a3a40; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .doc-mode, body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .editor-toolbar,
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .CodeMirror, body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .doc-preview { background: #1c1c20; color: #e3e3e8; border-color: #2e2e33; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .editor-statusbar { background: #121212; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .editor-toolbar { box-shadow: 0 -24px 0 #121212; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .CodeMirror-cursor { border-left-color: #e3e3e8; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .editor-toolbar button.doc-tb { color: #c1c2c5; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .CodeMirror .doc-merged { --doc-tint: #1f3326; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .markdown .doc-changed { --doc-tint: #1f3326; }
 /* EasyMDE's own colours are for a light page: the selection, inline code, the landing tint. */
-body:has(.excalidraw.theme--dark) #doc .CodeMirror .doc-landed { --doc-tint: #2b2a4a; }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .CodeMirror-selected,
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .CodeMirror-focused .CodeMirror-selected { background: #3d3b72; }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .CodeMirror-line::selection,
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .CodeMirror-line > span::selection,
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .CodeMirror-line > span > span::selection { background: #3d3b72; }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .cm-comment { background: rgba(255, 255, 255, .08); }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .cm-formatting { color: #8b929a; }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .editor-toolbar button.doc-tb.active,
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .editor-toolbar button.doc-tb:hover { background: #2b2a4a; border-color: #6965db; color: #b9b5ff; }
-body:has(.excalidraw.theme--dark) #doc .EasyMDEContainer .editor-toolbar i.separator { border-left-color: #3a3a40; border-right-color: transparent; }
-body:has(.excalidraw.theme--dark) #doc .CodeMirror .doc-clash, body:has(.excalidraw.theme--dark) #doc .doc-clash-banner { background: #3a2a18; border-color: #5c3d1a; color: #e3e3e8; }
-body:has(.excalidraw.theme--dark) #doc .doc-clash-banner b { color: #fff; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .CodeMirror .doc-landed { --doc-tint: #2b2a4a; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .CodeMirror-selected,
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .CodeMirror-focused .CodeMirror-selected { background: #3d3b72; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .CodeMirror-line::selection,
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .CodeMirror-line > span::selection,
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .CodeMirror-line > span > span::selection { background: #3d3b72; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .cm-comment { background: rgba(255, 255, 255, .08); }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .cm-formatting { color: #8b929a; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .editor-toolbar button.doc-tb.active,
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .editor-toolbar button.doc-tb:hover { background: #2b2a4a; border-color: #6965db; color: #b9b5ff; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .EasyMDEContainer .editor-toolbar i.separator { border-left-color: #3a3a40; border-right-color: transparent; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .CodeMirror .doc-clash, body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .doc-clash-banner { background: #3a2a18; border-color: #5c3d1a; color: #e3e3e8; }
+body:is(.blueprint, :has(.excalidraw.theme--dark)) #doc .doc-clash-banner b { color: #fff; }
 
 .xl-port {
   position: absolute; transform: translate(-50%, -50%); touch-action: none;
@@ -312,3 +317,62 @@ body:has(.excalidraw.theme--dark) #doc .doc-clash-banner b { color: #fff; }
   background: #6554da; border: 2px solid white; box-shadow: 0 1px 4px #27205045;
 }
 .xl-port:hover::after { transform: scale(1.25); }
+
+.xl-swatch { display: block; width: 14px; height: 14px; border: 1px solid #868e96; border-radius: 4px; background: white; }
+.xl-swatch.dark { background: #232329; }
+.xl-swatch.blueprint { background: #0e3661; border-color: #46759d; }
+/* Transparent editor paper lets the grid sit behind the drawing. */
+body.blueprint .excalidraw {
+  --color-surface-high: #205889;
+  --color-surface-lowest: #112d50;
+  --color-border-outline: #46759d;
+  --color-on-surface-variant: #aecce7;
+  --icon-fill-color: #f1f8ff;
+  --island-bg-color: #112d50;
+  --default-border-color: #2b527a;
+  --text-primary-color: #f1f8ff;
+  --text-secondary-color: #aecce7;
+  --button-hover-bg: #2b527a;
+  --color-primary: #82ceff;
+  --color-primary-light: #1372b9;
+  --color-surface-low: #173d66;
+  --color-surface-mid: #2b527a;
+  --border-radius-lg: 4px;
+  --color-primary-darker: #1372b9;
+  --color-primary-lightest: #205889;
+  --color-on-surface: #f1f8ff;
+  background: linear-gradient(to right, #20476e 1px, transparent 1px),
+              linear-gradient(to bottom, #20476e 1px, transparent 1px), #0e3661;
+  background-size: 20px 20px;
+}
+body.blueprint :is(.xl-pill, .xl-present, .Island) { border-radius: 4px; }
+body.blueprint #canvas .xl-muted { color: #aecce7; }
+body.blueprint #canvas :is(.welcome-screen-center, .HintViewer) {
+  --color-on-surface: #e1f4ff;
+  --color-primary: #84e6ff;
+  color: #e1f4ff;
+}
+body.blueprint #canvas .welcome-screen-center :is(.welcome-screen-center__heading, .welcome-screen-menu-item, .welcome-screen-menu-item__shortcut) { color: #e1f4ff; }
+body.blueprint:has(.excalidraw) .xl-backdrop {
+  --xm-bg: #112d50; --xm-fg: #f1f8ff; --xm-muted: #aecce7;
+  --xm-field: #0c2644; --xm-chip: #173d66; --xm-hl: #205889;
+  --xm-line: #46759d; --xm-accent: #82ceff; --xm-primary: #1372b9;
+}
+body.blueprint .excalidraw .dropdown-menu-item__shortcut { color: #aecce7; opacity: 1; }
+body.blueprint:has(.excalidraw) #doc :is(.doc-mode, .EasyMDEContainer .editor-toolbar, .EasyMDEContainer .CodeMirror, .doc-preview, .markdown code, .markdown pre) {
+  background: #112d50; border-color: #46759d; color: #f1f8ff;
+}
+body.blueprint:has(.excalidraw) #doc .EasyMDEContainer .editor-toolbar { box-shadow: 0 -24px 0 #0e3661; }
+body.blueprint:has(.excalidraw) #doc .EasyMDEContainer .editor-statusbar { background: #0e3661; }
+body.blueprint:has(.excalidraw) #doc { background: #0e3661; color: #f1f8ff; }
+body.blueprint:has(.excalidraw) #doc .doc-top { background: linear-gradient(#0e3661 78%, transparent); }
+
+body.blueprint #canvas .main-menu-trigger { background: #173d66; color: #f1f8ff; }
+body.blueprint #canvas .main-menu-trigger:is(:hover, [aria-expanded="true"]) { background: #205889; }
+.bp-palette { position: fixed; inset: auto; margin: 0; padding: 14px; background: #112d50; color: #f1f8ff;
+  border: 1px solid #46759d; border-radius: 8px; box-shadow: 0 6px 24px #00193466; font: 13px system-ui; }
+.bp-palette > div + div { margin-top: 16px; }
+.bp-colors { display: flex; gap: 7px; margin-top: 9px; }
+.bp-colors button { width: 28px; height: 28px; border: 1px solid #aecce7; border-radius: 5px; cursor: pointer; }
+.bp-colors button:hover, .bp-colors button:focus-visible { outline: 2px solid #82ceff; outline-offset: 2px; }
+.bp-colors button[title="No fill"] { background: linear-gradient(135deg, transparent 46%, #ff9696 47% 53%, transparent 54%); }
