@@ -10,6 +10,7 @@ import { presenting, setPresent, stepFrame, togglePresent } from "./present.mjs"
 import { linkForSelection, onLinkOpen } from "./links.mjs";
 import { loadLibraries } from "./render.mjs";
 import { installTestHooks } from "./test-hooks.mjs";
+import { zoomWithWheel } from "./wheel.mjs";
 import { loadFonts, registerFonts } from "./fonts.mjs";
 import { PagePicker } from "./ui/page-picker.mjs";
 import { RenameDialog } from "./ui/rename.mjs";
@@ -215,6 +216,8 @@ function App() {
 }
 
 registerFonts(); // before Excalidraw mounts: its font menu reads the list once
-createRoot(document.getElementById("root")).render(h(App));
+const root = document.getElementById("root");
+if (!RENDERER) root.addEventListener("wheel", zoomWithWheel, { capture: true, passive: false });
+createRoot(root).render(h(App));
 window.addEventListener("pagehide", () => flushSync({ keepalive: true }));
 installTestHooks();
