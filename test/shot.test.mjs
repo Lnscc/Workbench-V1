@@ -45,8 +45,8 @@ let input = ""; process.stdin.on("data", (d) => (input += d)).on("end", () => {
     ...process.env,
     PATH: `${bin}${path.delimiter}${process.env.PATH}`,
     CHROME_PATH: path.join(dir, "no-chrome-here"),
-    OBEYA_DIR: pages,
-    OBEYA_PORT: String(await freePort()),
+    WORKBENCH_DIR: pages,
+    WORKBENCH_PORT: String(await freePort()),
   };
   stops.push(env);
   return { dir, env, calls };

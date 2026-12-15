@@ -9,17 +9,17 @@ const parse = (argv, env = {}) => parseCli(argv, env, cwd);
 const usage = (argv, code, env = {}) =>
   assert.throws(() => parse(argv, env), (e) => e instanceof UsageError && e.code === code, `${argv.join(" ")} -> ${code}`);
 
-test("defaults: ./obeya and port 4747", () => {
+test("defaults: ./boards and port 4747", () => {
   const p = parse(["pages"]);
   assert.equal(p.command, "pages");
-  assert.equal(p.dir, path.join(cwd, "obeya"));
+  assert.equal(p.dir, path.join(cwd, "boards"));
   assert.equal(p.port, 4747);
   assert.equal(p.noOpen, false);
   assert.equal(p.consumer, "default");
 });
 
 test("env vars, then flags, override defaults", () => {
-  const env = { OBEYA_DIR: "pages", OBEYA_PORT: "4800", OBEYA_CONSUMER: "ux" };
+  const env = { WORKBENCH_DIR: "pages", WORKBENCH_PORT: "4800", WORKBENCH_CONSUMER: "ux" };
   const e = parse(["pages"], env);
   assert.equal(e.dir, path.join(cwd, "pages"));
   assert.equal(e.port, 4800);

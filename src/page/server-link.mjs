@@ -53,7 +53,7 @@ let catchRound = 0;
 // The server names the folder it serves: if the port comes back serving
 // another folder, stop here rather than save this page's edits into it.
 let folder = null;
-// The server's obeya version, from its first hello; a later hello with another
+// The server's Workbench version, from its first hello; a later hello with another
 // one means it was restarted after an update.
 let serverVersion = null;
 let stream = null;
@@ -88,7 +88,6 @@ function openStream() {
   events.addEventListener("mermaid", (e) => handleMermaid(JSON.parse(e.data)));
   events.addEventListener("libraries-changed", () => loadLibraries());
   events.addEventListener("waits", (e) => setWaits(JSON.parse(e.data).waits));
-  events.addEventListener("update", (e) => S.setUi((s) => ({ ...s, update: JSON.parse(e.data).update })));
   events.addEventListener("doc", (e) => import("./doc.mjs").then(({ reloadDoc }) => reloadDoc(JSON.parse(e.data).name)));
   events.addEventListener("pages", (e) => {
     const { pages, docs, skipped } = JSON.parse(e.data);
@@ -129,7 +128,7 @@ function openStream() {
         u.hash = "";
         history.replaceState(null, "", u.pathname + u.search);
       }
-      return toast(`Deleted ${page}. It's in .obeya/.trash/ if you need it back.`, { duration: 5000 });
+      return toast(`Deleted ${page}. It's in .workbench/.trash/ if you need it back.`, { duration: 5000 });
     }
     if (S.currentPage !== page) return;
     const { pages } = await getJSON("/api/pages").catch(() => ({ pages: [] }));
@@ -141,7 +140,7 @@ function openStream() {
     for (const next of order) {
       try {
         await openPage(next);
-        return toast(`Deleted ${page}. It's in .obeya/.trash/ if you need it back.`, { duration: 5000 });
+        return toast(`Deleted ${page}. It's in .workbench/.trash/ if you need it back.`, { duration: 5000 });
       } catch {}
     }
     notice(`${page} was deleted and no other page would open. Reload this tab.`);
@@ -154,7 +153,7 @@ function openStream() {
       events.close();
       return connection.send("OTHER_FOLDER");
     }
-    // The server came back as another obeya (an update): load its page code.
+    // Reload the page code when the server restarts with a different version.
     // Leaving the page saves what's pending (pagehide).
     if (serverVersion && version && version !== serverVersion && !RENDERER) {
       events.close();
@@ -173,13 +172,13 @@ function openStream() {
     if (connection.can("PARK")) connection.send("PARK");
   });
   events.addEventListener("bye", () => {
-    awayBecause = "The obeya server stopped. Your edits are kept in this tab and saved when it's back (any obeya command starts it).";
+    awayBecause = "The Workbench server stopped. Your edits are kept in this tab and saved when it's back (any workbench command starts it).";
     connection.send("AWAY");
   });
   events.onerror = () => {
     // EventSource gives up for good only on a non-200 answer: something else holds the port.
     if (events.readyState === EventSource.CLOSED) return connection.can("LOST") && connection.send("LOST");
-    awayBecause ??= "Lost the connection to the obeya server. Your edits are kept in this tab; retrying…";
+    awayBecause ??= "Lost the connection to the Workbench server. Your edits are kept in this tab; retrying…";
     if (connection.can("AWAY")) connection.send("AWAY");
   };
 }
@@ -195,14 +194,14 @@ function watchConnection() {
       catchUp().then(() => {
         if (round !== catchRound || connection.state !== "catching") return; // dropped again meanwhile
         connection.send("CAUGHT_UP");
-        toast("Reconnected to the obeya server.");
+        toast("Reconnected to the Workbench server.");
       });
     }
-    if (to === "parked") toast("This tab is paused: too many obeya tabs are open in this browser. Click here to resume; your edits are kept.", { duration: Infinity });
+    if (to === "parked") toast("This tab is paused: too many Workbench tabs are open in this browser. Click here to resume; your edits are kept.", { duration: Infinity });
     if (to === "wrong-folder") {
-      notice("The obeya server on this port now serves a different folder. Reload this tab to open it; edits made here since it went away were not saved.");
+      notice("The Workbench server on this port now serves a different folder. Reload this tab to open it; edits made here since it went away were not saved.");
     }
-    if (to === "lost") notice("Lost the connection to the obeya server. Run <code>obeya open</code>, then reload this tab.");
+    if (to === "lost") notice("Lost the connection to the Workbench server. Run <code>workbench open</code>, then reload this tab.");
   });
 }
 

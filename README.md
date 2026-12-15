@@ -10,13 +10,13 @@ Ab Node.js 22.20 im Projektordner ausführen. Für den Start ist keine Paketinst
 npm.cmd start
 ```
 
-Der Browser öffnet die Zeichenfläche. Seiten liegen im lokalen Ordner `obeya/` außerhalb der Versionsverwaltung. Der Browser lädt Editor und Schriften über das Internet.
+Der Browser öffnet die Zeichenfläche. Seiten liegen im lokalen Ordner `boards/` außerhalb der Versionsverwaltung. Der Browser lädt Editor und Schriften über das Internet.
 
-Mit `--dir` oder `OBEYA_DIR` lässt sich ein anderer Seitenordner wählen. Workbench verwaltet darin den Verlauf und Papierkorb unter `.obeya/`. Für einen festen Port dient `OBEYA_PORT`. Ältere Browser-Einstellungen und interne Verlaufsdaten werden nicht automatisch übernommen.
+Mit `--dir` oder `WORKBENCH_DIR` lässt sich ein anderer Seitenordner wählen. Workbench verwaltet darin den Verlauf und Papierkorb unter `.workbench/`. Für einen festen Port dient `WORKBENCH_PORT`. Ältere Browser-Einstellungen und interne Verlaufsdaten werden nicht automatisch übernommen.
 
-- `node bin/obeya.mjs status` zeigt den Serverstatus.
-- `node bin/obeya.mjs stop` speichert ausstehende Änderungen und beendet den Server.
-- `node bin/obeya.mjs --skill` zeigt die Anleitung für Agenten.
+- `node bin/workbench.mjs status` zeigt den Serverstatus.
+- `node bin/workbench.mjs stop` speichert ausstehende Änderungen und beendet den Server.
+- `node bin/workbench.mjs --skill` zeigt die Anleitung für Agenten.
 
 ## Tests
 

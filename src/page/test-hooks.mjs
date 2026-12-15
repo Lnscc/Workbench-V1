@@ -9,10 +9,8 @@ import { dialogs } from "./ui/dialogs.mjs";
 export function installTestHooks() {
   if (params.get("test") !== "1") return;
   const clone = (x) => JSON.parse(JSON.stringify(x));
-  window.obeyaTest = {
+  window.workbenchTest = {
     ready: () => Boolean(S.api && S.currentPage),
-    // What the server's daily check would say: {to, headline} or null.
-    setUpdate: (u) => S.setUi((s) => ({ ...s, update: u })),
     page: () => S.currentPage,
     elements: () => clone(S.api.getSceneElements()),
     focusedFrame: () => S.focusedFrame,
@@ -40,7 +38,7 @@ export function installTestHooks() {
     remoteThenFlush: async (elements, layout) => {
       const applied = applyRemote({ page: S.currentPage, elements });
       await editor.when((s) => s === "remote"); // applied, waiting for the editor to settle
-      window.obeyaTest.nudge(layout.id, layout.fields);
+      window.workbenchTest.nudge(layout.id, layout.fields);
       return Promise.all([applied, flushSync()]);
     },
     nudge: (id, fields) => S.api.updateScene({ elements: S.api.getSceneElementsIncludingDeleted().map((e) => e.id === id ? { ...e, ...fields, version: e.version + 1, versionNonce: (Math.random() * 2 ** 31) | 0 } : e) }),

@@ -3,10 +3,10 @@
 Prefer real components over plain rectangles. Any library in the public Excalidraw catalogue (~230) can be found and used on demand; downloads are cached per user, and nothing about the drawing is sent.
 
 ```bash
-obeya library search aws icons                 # prefer results with "named": true
-obeya library show architecture-diagram-components            # item ids and sizes; insert as <lib>/<item>
-obeya library show software-architecture --sheet shots/lib.png # a labelled picture of every item
-obeya library insert architecture-diagram-components/slack roadmap --at 120,560 --frame f-sys --id slack
+workbench library search aws icons                 # prefer results with "named": true
+workbench library show architecture-diagram-components            # item ids and sizes; insert as <lib>/<item>
+workbench library show software-architecture --sheet shots/lib.png # a labelled picture of every item
+workbench library insert architecture-diagram-components/slack roadmap --at 120,560 --frame f-sys --id slack
 ```
 
 - Many popular libraries have **unnamed items** (`item-1`, `item-2`, …): render `--sheet`, look at the PNG, and pick the id under the right picture. Never guess item ids.

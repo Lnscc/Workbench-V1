@@ -1,4 +1,4 @@
-// The fonts obeya adds to the editor (see /lib/fonts.mjs): registered before
+// The fonts Workbench adds to the editor (see /lib/fonts.mjs): registered before
 // Excalidraw mounts, so its font menu lists them, and loaded before any text is
 // drawn, so text is measured in its own font rather than a fallback.
 import { Fonts, FONT_FAMILY } from "./deps.mjs";

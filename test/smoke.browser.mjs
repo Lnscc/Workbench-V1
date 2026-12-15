@@ -15,7 +15,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { freePort, sleep, tmpDir } from "./helpers/env.mjs";
 import { startCatalogue } from "./helpers/catalogue.mjs";
 
-const BIN = path.resolve("bin/obeya.mjs");
+const BIN = path.resolve("bin/workbench.mjs");
 
 function findChrome() {
   const candidates = [
@@ -83,12 +83,12 @@ before(async () => {
   S.catalogue = await startCatalogue(); // a local stand-in for the public library catalogue
   S.env = {
     ...process.env,
-    OBEYA_CATALOGUE_URL: S.catalogue.url,
-    OBEYA_CACHE: path.join(S.tmp, "cache"),
+    WORKBENCH_CATALOGUE_URL: S.catalogue.url,
+    WORKBENCH_CACHE: path.join(S.tmp, "cache"),
     PATH: `${bin}${path.delimiter}${process.env.PATH}`,
-    OBEYA_DIR: path.join(S.tmp, "canvas"),
-    OBEYA_PORT: String(S.port),
-    OBEYA_CONSUMER: "smoke",
+    WORKBENCH_DIR: path.join(S.tmp, "canvas"),
+    WORKBENCH_PORT: String(S.port),
+    WORKBENCH_CONSUMER: "smoke",
   };
 
   S.chrome = spawn(CHROME, [
@@ -119,7 +119,7 @@ after(async () => {
   await S.catalogue?.close();
 });
 
-const T = (fn, ...args) => S.page.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+const T = (fn, ...args) => S.page.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
 const el = async (id) => (await T("elements")).find((e) => e.id === id);
 const client = (x, y) => T("toClient", x, y);
 const center = (e) => [e.x + e.width / 2, e.y + e.height / 2];
@@ -453,7 +453,7 @@ test("concurrency: the person drags while agent patches land; nothing is misattr
   const u = new URL(link);
   u.searchParams.set("test", "1");
   await S.page.goto(u.href);
-  await until(() => S.page.evaluate(() => window.obeyaTest?.ready()), { what: "page ready", timeout: 60000 });
+  await until(() => S.page.evaluate(() => window.workbenchTest?.ready()), { what: "page ready", timeout: 60000 });
   assert.equal((await cli(["show", "board", "--frame", "f1"])).code, 0);
   await sleep(800);
 
@@ -507,11 +507,11 @@ test("two tabs: agent requests go to the tab used last; the other updates live",
   const B = await S.context.newPage();
   await B.setViewportSize({ width: 1600, height: 1000 });
   await B.goto(u.href);
-  await until(() => B.evaluate(() => window.obeyaTest?.ready()), { what: "tab B ready", timeout: 60000 });
+  await until(() => B.evaluate(() => window.workbenchTest?.ready()), { what: "tab B ready", timeout: 60000 });
   await until(async () => (await cli(["status"])).json.result.browsers === 2, { what: "two tabs connected" });
 
   const on = (page) => ({
-    T: (fn, ...args) => page.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]),
+    T: (fn, ...args) => page.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]),
     async el(id) { return (await this.T("elements")).find((e) => e.id === id); },
     async use() {
       await page.bringToFront();
@@ -676,7 +676,7 @@ test("library: insert downloads on demand and opens a tab; predictable ids; fram
   assert.ok(s1.width > 600 && s1.height > 200);
 
   // The person's sidebar has the cached libraries (2 + 3 items).
-  await until(() => page.evaluate(() => window.obeyaTest.librariesLoaded() >= 5), { what: "libraries in the sidebar" });
+  await until(() => page.evaluate(() => window.workbenchTest.librariesLoaded() >= 5), { what: "libraries in the sidebar" });
   await page.close();
 });
 
@@ -693,8 +693,8 @@ test("undo of an agent patch, and an image dropped by the person: synced, saved,
   const page = await S.context.newPage();
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(u.href);
-  await until(() => page.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  const P = (fn, ...args) => page.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+  await until(() => page.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  const P = (fn, ...args) => page.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
   assert.equal((await cli(["show", "board", "--frame", "f1"])).code, 0);
   await sleep(300);
   const start = (await cli(["changes", "board"])).json.result.rev;
@@ -737,7 +737,7 @@ test("undo of an agent patch, and an image dropped by the person: synced, saved,
   assert.equal((await cli(["patch", "board", "--file", "-"], { stdin: JSON.stringify({ toFront: ["nope"] }) })).json.error.code, "unknown_element");
   await sleep(500);
   await page.reload();
-  await until(() => page.evaluate(() => window.obeyaTest?.ready()), { what: "reloaded", timeout: 60000 });
+  await until(() => page.evaluate(() => window.workbenchTest?.ready()), { what: "reloaded", timeout: 60000 });
   assert.equal((await P("elements"))[0].id, "backdrop", "stacking order survives a reload");
   const quiet = (await cli(["changes", "board", "--since", String(start), "--source", "user"])).json.result.changes;
   assert.ok(!quiet.some((c) => c.id === "backdrop"), "the reorder is the agent's, not the person's");
@@ -795,12 +795,12 @@ test("pages: the picker, files added outside the server, rename from the menu", 
   const page = await S.context.newPage();
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(u.href);
-  await until(() => page.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  const P = (fn, ...args) => page.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+  await until(() => page.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  const P = (fn, ...args) => page.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
   const dir = path.join(S.tmp, "canvas");
   const pillCount = async () => Number(/(\d+) pages?/.exec(await page.textContent("[data-testid=page-pill]"))?.[1]);
   await until(async () => (await pillCount()) === 1, { what: "the pill counts one page" });
-  assert.equal(await page.title(), "obeya - board");
+  assert.equal(await page.title(), "Workbench - board");
 
   // Files added by another program show up without a reload; unusable names are listed apart.
   const empty = JSON.stringify({ type: "excalidraw", version: 2, elements: [], appState: {}, files: {} });
@@ -882,7 +882,7 @@ test("export dialog: Cmd/Ctrl+Shift+E, frames as a zip, an HTML deck; CLI image 
   const page = await S.context.newPage();
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(u.href);
-  await until(() => page.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => page.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   const frames = (await cli(["get", "board"])).json.result.elements.filter((e) => e.type === "frame").length;
   assert.ok(frames >= 2, "the board has frames");
   // Excalidraw's own "Export image…" is gone: one Export.
@@ -933,8 +933,8 @@ test("patches don't move the person: another page is patched out of sight", { sk
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  const TA = (fn, ...args) => A.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  const TA = (fn, ...args) => A.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
   await until(async () => (await cli(["status"])).json.result.browsers === 1, { what: "one tab" });
   // Let the opening fit-to-page animation finish before noting where the person looks.
   let last = null;
@@ -968,11 +968,11 @@ test("patches don't move the person: another page is patched out of sight", { sk
   const B = await S.context.newPage();
   await B.setViewportSize({ width: 1600, height: 1000 });
   await B.goto(v.href);
-  await until(() => B.evaluate(() => window.obeyaTest?.ready()), { what: "tab B ready", timeout: 60000 });
+  await until(() => B.evaluate(() => window.workbenchTest?.ready()), { what: "tab B ready", timeout: 60000 });
   await A.bringToFront();
   await A.mouse.click(p.x, p.y); // A is the tab used last
   assert.equal((await cli(["patch", "elsewhere", "--file", "-"], { stdin: JSON.stringify({ elements: [{ id: "e2", x: 450 }] }) })).code, 0);
-  await until(() => B.evaluate(() => window.obeyaTest.elements().find((e) => e.id === "e2")?.x === 450), { what: "tab B shows the patch" });
+  await until(() => B.evaluate(() => window.workbenchTest.elements().find((e) => e.id === "e2")?.x === 450), { what: "tab B shows the patch" });
   assert.equal(await TA("page"), "board", "tab A stayed on its page");
   await B.close();
   // A patch to the page on screen still lands in front of the person.
@@ -990,11 +990,11 @@ test("an element link opens the page at that element, without Excalidraw's \"not
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   await sleep(1000); // a toast would show by now
   const text = await A.evaluate(() => document.body.innerText);
   assert.ok(!/wasn.t found/i.test(text), "no \"Linked object wasn't found\" toast");
-  const T = (fn, ...args) => A.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+  const T = (fn, ...args) => A.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
   const f2 = (await T("elements")).find((e) => e.id === "f2");
   const c = await T("toClient", f2.x + f2.width / 2, f2.y + f2.height / 2);
   assert.ok(Math.abs(c.x - 800) < 120 && Math.abs(c.y - 536) < 120, `the view is centred on f2 (${c.x}, ${c.y})`);
@@ -1009,8 +1009,8 @@ test("late layout: the editor's change to a patched element right after the patc
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  const T = (fn, ...args) => A.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  const T = (fn, ...args) => A.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
   // The full log (revisions, sources), not the brief one agents read.
   const last = async (id) => (await (await fetch(`http://127.0.0.1:${S.port}/api/pages/board/changes?since=0`)).json()).changes.filter((c) => c.id === id).at(-1);
   const points = [[0, 0], [7, 6], [14, -1], [0, 0]];
@@ -1046,7 +1046,7 @@ test("layout directives in a patch: place, align, grid with bound arrows, stack;
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   const patch = (p) => cli(["patch", "lay", "--file", "-"], { stdin: JSON.stringify(p) });
   const els = async () => (await cli(["get", "lay", "--full"])).json.result.elements.filter((e) => !e.isDeleted);
   const get = async (id) => (await els()).find((e) => e.id === id);
@@ -1114,41 +1114,42 @@ test("layout directives in a patch: place, align, grid with bound arrows, stack;
   await A.close();
 });
 
-test("branding: the tab title and favicon, the mark in the pill, About obeya", { skip }, async () => {
+test("branding: the tab title and favicon, the mark in the pill, About Workbench", { skip }, async () => {
   const opened = await cli(["open", "board", "--no-open"]);
   const u = new URL(opened.json.error?.url ?? opened.json.result.url);
   u.searchParams.set("test", "1");
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  assert.equal(await A.title(), "obeya - board", "obeya first, then the page");
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  assert.equal(await A.title(), "Workbench - board", "Workbench first, then the page");
   const icon = await A.evaluate(() => document.querySelector('link[rel="icon"]')?.href);
   assert.ok(icon?.endsWith("/page/logo.svg"));
   const fav = await A.evaluate(async (href) => { const r = await fetch(href); return { ok: r.ok, type: r.headers.get("content-type") }; }, icon);
   assert.deepEqual(fav, { ok: true, type: "image/svg+xml" });
   // The mark sits in the pill, loaded.
   await until(() => A.evaluate(() => document.querySelector('[data-testid="pill-mark"]')?.naturalWidth > 0), { what: "the pill's mark loads" });
-  // ☰ → About obeya: the lockup, the version, the agents' command.
+  // ☰ → About Workbench: the lockup, the version, the agents' command.
   await A.click(".main-menu-trigger");
   // Our items in File-menu order; About sits with Excalidraw's Help, below them.
   assert.deepEqual(await A.$$eval('[data-testid^="menu-"]', (els) => els.map((e) => e.dataset.testid)),
     ["menu-new-page", "menu-pages", "menu-rename", "menu-export", "menu-present", "menu-about"]);
   await A.click('[data-testid="menu-about"]');
   await A.waitForSelector('[data-testid="about-dialog"]');
+  assert.equal(await A.getAttribute('[data-testid="about-dialog"]', "aria-label"), "About Workbench");
   const { version } = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   await until(() => A.evaluate((v) => document.querySelector('[data-testid="about-version"]')?.textContent === v, version), { what: "About shows the version" });
   assert.ok(await A.evaluate(() => document.querySelector(".xl-lockup")?.naturalWidth > 0), "the lockup loads");
-  assert.match(await A.textContent('[data-testid="about-dialog"]'), /obeya --skill/);
+  assert.match(await A.textContent('[data-testid="about-dialog"]'), /workbench --skill/);
   // One dialog at a time: the page picker's and export's shortcuts do nothing while About is open.
   await A.keyboard.press("ControlOrMeta+KeyO");
   await A.keyboard.press("ControlOrMeta+Shift+KeyE");
   await sleep(200);
-  assert.equal(await A.evaluate(() => window.obeyaTest.dialog()), "about");
+  assert.equal(await A.evaluate(() => window.workbenchTest.dialog()), "about");
   assert.equal(await A.$$eval(".xl-backdrop", (els) => els.length), 1, "one dialog");
   await A.keyboard.press("Escape");
   await until(() => A.evaluate(() => !document.querySelector('[data-testid="about-dialog"]')), { what: "Esc closes About" });
-  assert.equal(await A.evaluate(() => window.obeyaTest.dialog()), "canvas");
+  assert.equal(await A.evaluate(() => window.workbenchTest.dialog()), "canvas");
   // Present looks like the editor's other buttons, readable in both themes.
   const present = () => A.evaluate(() => {
     const cs = getComputedStyle(document.querySelector('[data-testid="present-toggle"]'));
@@ -1180,7 +1181,7 @@ test("branding: the tab title and favicon, the mark in the pill, About obeya", {
   await A.keyboard.press("Escape");
   // The theme outlives a refresh.
   await A.reload();
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready after reload", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready after reload", timeout: 60000 });
   await until(() => A.evaluate(() => document.querySelector(".excalidraw").classList.contains("theme--dark")), { what: "still dark after reload" });
   // Back to light for the other tests; the picker is light again, and so is the next load.
   await A.click(".main-menu-trigger");
@@ -1193,55 +1194,8 @@ test("branding: the tab title and favicon, the mark in the pill, About obeya", {
   assert.ok(pk.bg > 0.9 && pk.text >= 7, `light picker: ${JSON.stringify(pk)}`);
   await A.keyboard.press("Escape");
   await A.reload();
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready after reload", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready after reload", timeout: 60000 });
   assert.equal(await A.evaluate(() => document.querySelector(".excalidraw").classList.contains("theme--dark")), false, "light after reload");
-  await A.close();
-});
-
-test("update notice: a dot on ☰ and a New version chip on About until About is opened; About's news box", { skip }, async () => {
-  const opened = await cli(["open", "board", "--no-open"]);
-  const u = new URL(opened.json.error?.url ?? opened.json.result.url);
-  u.searchParams.set("test", "1");
-  const A = await S.context.newPage();
-  await A.setViewportSize({ width: 1600, height: 1000 });
-  await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  // The server greets a tab with its news (none here: tests don't check); let that land first.
-  await until(() => A.evaluate(() => window.obeyaTest.connection() === "connected"), { what: "connected" });
-  await sleep(300);
-  await A.evaluate(() => localStorage.removeItem("obeya.updateSeen"));
-  const dot = () => A.evaluate(() => getComputedStyle(document.querySelector(".main-menu-trigger"), "::after").content !== "none");
-  // No news: no dot, no chip, About as before.
-  assert.equal(await dot(), false);
-  await A.evaluate(() => window.obeyaTest.setUpdate({ to: "99.0.0", headline: "Stages, pins, docs in the tab" }));
-  await until(dot, { what: "the dot on ☰" });
-  await A.click(".main-menu-trigger");
-  await A.waitForSelector("[data-testid=menu-news]");
-  assert.equal(await A.textContent("[data-testid=menu-news]"), "New version");
-  await A.click("[data-testid=menu-about]");
-  await A.waitForSelector("[data-testid=about-news]");
-  const news = await A.evaluate(() => {
-    const n = document.querySelector("[data-testid=about-news]");
-    return { text: n.textContent, link: n.querySelector("a").href, target: n.querySelector("a").target };
-  });
-  assert.match(news.text, /obeya 99\.0\.0 is out/);
-  assert.match(news.text, /Stages, pins, docs in the tab/);
-  assert.match(news.text, /npm update -g obeya && npx skills update obeya/);
-  assert.deepEqual([news.link, news.target], ["https://github.com/asbaker/obeya/releases/tag/v99.0.0", "_blank"]);
-  // Opening About clears the dot and the chip, and this browser remembers it.
-  await until(async () => !(await dot()), { what: "the dot clears" });
-  assert.equal(await A.evaluate(() => localStorage.getItem("obeya.updateSeen")), "99.0.0");
-  await A.keyboard.press("Escape");
-  await A.click(".main-menu-trigger");
-  await A.waitForSelector("[data-testid=menu-about]");
-  assert.equal(await A.$("[data-testid=menu-news]"), null);
-  await A.keyboard.press("Escape");
-  // A newer release brings them back.
-  await A.evaluate(() => window.obeyaTest.setUpdate({ to: "99.1.0" }));
-  await until(dot, { what: "the dot for the next release" });
-  // No news again: gone.
-  await A.evaluate(() => { window.obeyaTest.setUpdate(null); localStorage.removeItem("obeya.updateSeen"); });
-  await until(async () => !(await dot()), { what: "no news, no dot" });
   await A.close();
 });
 
@@ -1252,8 +1206,8 @@ test("a save while a live update is being applied doesn't claim the update's lay
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  const T = (fn, ...args) => A.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  const T = (fn, ...args) => A.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
   const r = await cli(["patch", "race", "--file", "-"], { stdin: JSON.stringify({ skeleton: [
     { type: "rectangle", id: "box", x: 100, y: 100, width: 200, height: 100 },
     { type: "rectangle", id: "far", x: 600, y: 100, width: 200, height: 100 },
@@ -1281,14 +1235,14 @@ test("the port comes back serving another folder: the tab stops and asks for a r
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  const state = () => A.evaluate(() => window.obeyaTest.connection());
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  const state = () => A.evaluate(() => window.workbenchTest.connection());
   await until(async () => (await state()) === "connected", { what: "connected" });
   assert.equal((await cli(["stop"])).stdout, "");
   await until(async () => (await state()) === "away", { what: "away" });
   const other = path.join(S.tmp, "other-canvas");
   const env = S.env;
-  S.env = { ...env, OBEYA_DIR: other };
+  S.env = { ...env, WORKBENCH_DIR: other };
   try {
     assert.equal((await cli(["pages"])).code, 0); // a server for another folder, same port
     await until(async () => (await state()) === "wrong-folder", { what: "the tab sees another folder", timeout: 20000 });
@@ -1308,8 +1262,9 @@ test("an empty page shows the welcome screen until something is drawn", { skip }
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   await A.waitForSelector("[data-testid=welcome]");
+  assert.equal(await A.textContent("[data-testid=welcome]"), "Workbench");
   assert.match(await A.textContent("[data-testid=welcome-ask]"), /on blank-slate/);
   assert.ok(await A.evaluate(() => document.querySelector("[data-testid=welcome] img")?.naturalWidth > 0), "the logo loads");
   // Its menu reaches New page… and the picker.
@@ -1339,8 +1294,8 @@ test("folders: the picker by folder, New page into a folder, moving, a link into
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  const T = (fn, ...args) => A.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  const T = (fn, ...args) => A.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
   const onDisk = (rel) => fs.existsSync(path.join(dir, rel));
   const menu = async (id) => { await A.click(".main-menu-trigger"); await A.click(`[data-testid=${id}]`); };
 
@@ -1363,7 +1318,7 @@ test("folders: the picker by folder, New page into a folder, moving, a link into
   await until(async () => (await T("page")) === "project-a/api", { what: "project-a/api opens" });
   assert.ok(onDisk("project-a/api.excalidraw"));
   assert.equal(await A.textContent("[data-testid=pill-folder]"), "project-a / ");
-  assert.equal(await A.title(), "obeya - project-a/api");
+  assert.equal(await A.title(), "Workbench - project-a/api");
 
   // New page into a new folder.
   await menu("menu-new-page");
@@ -1382,14 +1337,14 @@ test("folders: the picker by folder, New page into a folder, moving, a link into
   await A.click("[data-testid=rename-submit]");
   await until(async () => (await T("page")) === "project-b/kickoff", { what: "the tab follows the move" });
   assert.ok(onDisk("project-b/kickoff.excalidraw") && !onDisk("project-c"), "moved; the empty folder is gone");
-  assert.ok(onDisk(".obeya/project-b/kickoff.changes.jsonl"), "the change log moved too");
+  assert.ok(onDisk(".workbench/project-b/kickoff.changes.jsonl"), "the change log moved too");
   assert.equal((await cli(["changes", "project-b/kickoff", "--since", "0", "--source", "all"])).json.result.changes[0].id, "k1");
 
   // A link into a folder opens that page.
   const link = new URL(u.href);
   link.searchParams.set("page", "project-a/overview");
   await A.goto(link.href);
-  await until(async () => (await A.evaluate(() => window.obeyaTest?.page())) === "project-a/overview", { what: "a link into a folder", timeout: 60000 });
+  await until(async () => (await A.evaluate(() => window.workbenchTest?.page())) === "project-a/overview", { what: "a link into a folder", timeout: 60000 });
 
   // Delete: confirm, then the page goes to the trash and the tab opens another.
   await menu("menu-rename");
@@ -1398,8 +1353,8 @@ test("folders: the picker by folder, New page into a folder, moving, a link into
   await A.click("[data-testid=delete-confirm-button]");
   await until(async () => (await T("page")) && (await T("page")) !== "project-a/overview", { what: "another page opens" });
   assert.ok(!onDisk("project-a/overview.excalidraw"));
-  const trash = fs.readdirSync(path.join(dir, ".obeya", ".trash"));
-  assert.ok(trash.some((t) => fs.existsSync(path.join(dir, ".obeya", ".trash", t, "project-a", "overview.excalidraw"))), "in the trash");
+  const trash = fs.readdirSync(path.join(dir, ".workbench", ".trash"));
+  assert.ok(trash.some((t) => fs.existsSync(path.join(dir, ".workbench", ".trash", t, "project-a", "overview.excalidraw"))), "in the trash");
   assert.ok(!(await cli(["pages"])).json.result.pages.some((p) => p.name === "project-a/overview"), "and stays deleted");
 
   for (const f of ["project-a", "project-b"]) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
@@ -1415,11 +1370,11 @@ test("images: an agent patches an image in by path; it is drawn, saved inside th
     const t = await S.context.newPage();
     await t.setViewportSize({ width: 1600, height: 1000 });
     await t.goto(u.href);
-    await until(() => t.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+    await until(() => t.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
     tabs.push(t);
   }
   const [A, B] = tabs;
-  const T = (tab, fn, ...a) => tab.evaluate(([f, x]) => window.obeyaTest[f](...x), [fn, a]);
+  const T = (tab, fn, ...a) => tab.evaluate(([f, x]) => window.workbenchTest[f](...x), [fn, a]);
   // A real PNG on disk (1×1 red, stretched by the patch), named by its path.
   const pic = path.join(S.tmp, "red.png");
   fs.writeFileSync(pic, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64"));
@@ -1456,7 +1411,7 @@ test("wait: the ask shows on that page's tab only (other tabs count it in the pi
     const t = await S.context.newPage();
     await t.setViewportSize({ width: 1600, height: 1000 });
     await t.goto(v.href);
-    await until(() => t.evaluate(() => window.obeyaTest?.ready()), { what: `tab on ${page} ready`, timeout: 60000 });
+    await until(() => t.evaluate(() => window.workbenchTest?.ready()), { what: `tab on ${page} ready`, timeout: 60000 });
     return t;
   };
   const A = await open("board");
@@ -1471,7 +1426,7 @@ test("wait: the ask shows on that page's tab only (other tabs count it in the pi
   assert.equal(await A.textContent('[data-testid="wait-ask"]'), "Move the first note, then press Done");
   assert.ok(await A.isVisible('[data-testid="wait-frame"]'), "the frame is outlined");
   assert.deepEqual(await A.evaluate(() => [...document.querySelectorAll('[data-testid="wait-frame"]')].map((e) => e.dataset.frame)), ["f1", "f2"], "every frame is outlined");
-  assert.match(await A.title(), /^● obeya - board$/);
+  assert.match(await A.title(), /^● Workbench - board$/);
   // Excalidraw's menus open over it: Done is clickable, then with More tools (⋮) open its items are on top.
   const topmost = (sel) => A.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => {
     const r = e.getBoundingClientRect();
@@ -1492,13 +1447,13 @@ test("wait: the ask shows on that page's tab only (other tabs count it in the pi
   assert.equal(await bannerBg(), "rgb(35, 35, 41)");
   await A.keyboard.press("Alt+Shift+KeyD");
   await until(async () => (await bannerBg()) === light, { what: "and light again" });
-  await until(async () => /^obeya - wait-other$/.test(await B.title()), { what: "the other tab's title is unmarked" });
+  await until(async () => /^Workbench - wait-other$/.test(await B.title()), { what: "the other tab's title is unmarked" });
   assert.equal(await B.$('[data-testid="wait-banner"]'), null, "no banner on another page");
   assert.equal(await B.textContent('[data-testid="pill-waiting"]'), "(1 waiting)", "the other tab's page pill counts it");
-  assert.equal(await B.evaluate(() => window.obeyaTest.page()), "wait-other", "nothing switched the other tab");
+  assert.equal(await B.evaluate(() => window.workbenchTest.page()), "wait-other", "nothing switched the other tab");
 
   // The person drags something, then presses Done.
-  const TA = (fn, ...args) => A.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+  const TA = (fn, ...args) => A.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
   const n1 = (await TA("elements")).find((e) => e.id === "n1");
   const p = await TA("toClient", n1.x + 30, n1.y + 30);
   await A.mouse.move(p.x, p.y);
@@ -1514,7 +1469,7 @@ test("wait: the ask shows on that page's tab only (other tabs count it in the pi
   assert.doesNotMatch(r.stderr, /no tab shows/, "a tab showed the page: no link needed");
   await until(async () => !(await A.$('[data-testid="wait-banner"]')), { what: "the banner goes" });
   await until(async () => !(await B.$('[data-testid="pill-waiting"]')), { what: "the pill count goes" });
-  assert.match(await A.title(), /^obeya - board$/);
+  assert.match(await A.title(), /^Workbench - board$/);
   await A.close();
   await B.close();
 });
@@ -1527,7 +1482,7 @@ test("re-applying a skeleton to reword a label keeps the element's frame, group,
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   const patch = (p) => cli(["patch", "reskel", "--file", "-"], { stdin: JSON.stringify(p) });
   let r = await patch({ skeleton: [
     { type: "frame", id: "rf", x: 0, y: 0, width: 800, height: 500, name: "Column", children: ["card"] },
@@ -1562,7 +1517,7 @@ test("rewording a text through `elements` remeasures it: a label or free text is
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   const patch = (p) => cli(["patch", "reword", "--file", "-"], { stdin: JSON.stringify(p) });
   const all = async () => (await cli(["get", "reword", "--full"])).json.result.elements;
   let r = await patch({ skeleton: [
@@ -1592,7 +1547,7 @@ test("frames by position: a new element inside a frame joins it, an edit moves i
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   const patch = (p) => cli(["patch", "framepos", "--file", "-"], { stdin: JSON.stringify(p) });
   const frameOf = async () => Object.fromEntries((await cli(["get", "framepos", "--full"])).json.result.elements.map((e) => [e.id, e.frameId ?? null]));
   let r = await patch({ skeleton: [
@@ -1642,7 +1597,7 @@ test("an empty frame keeps the box it was given; defaults give new elements the 
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   const patch = (p) => cli(["patch", "defaults", "--file", "-"], { stdin: JSON.stringify(p) });
   let r = await patch({
     defaults: { rectangle: { backgroundColor: "#d3f9d8", fillStyle: "hachure" }, label: { fontSize: 14 } },
@@ -1671,7 +1626,7 @@ test("an empty frame keeps the box it was given; defaults give new elements the 
   await A.close();
 });
 
-test("fonts: obeya's fonts in the font menu, by name in patches, measured in their own face, embedded in SVG exports", { skip }, async () => {
+test("fonts: Workbench's fonts in the font menu, by name in patches, measured in their own face, embedded in SVG exports", { skip }, async () => {
   const opened = await cli(["open", "fonts", "--no-open"]);
   const u = new URL(opened.json.error?.url ?? opened.json.result.url);
   u.searchParams.set("test", "1");
@@ -1679,7 +1634,7 @@ test("fonts: obeya's fonts in the font menu, by name in patches, measured in the
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   const names = ["Inter", "Inter Bold", "Source Serif", "Barlow Condensed", "Caveat", "Helvetica"];
   const r = await cli(["patch", "fonts", "--file", "-"], { stdin: JSON.stringify({
     defaults: { text: { fontSize: 28 } },
@@ -1693,7 +1648,7 @@ test("fonts: obeya's fonts in the font menu, by name in patches, measured in the
   assert.deepEqual(names.map((_, i) => els.find((e) => e.id === `t${i}`).fontFamily), [200, 201, 202, 203, 204, 2]);
   assert.equal(els.find((e) => e.containerId === "box").fontFamily, 203);
   // Measured in the font itself, not a fallback: the width matches the browser's own measure.
-  const widths = await A.evaluate(() => window.obeyaTest.elements().filter((e) => e.type === "text" && !e.containerId).map((e) => {
+  const widths = await A.evaluate(() => window.workbenchTest.elements().filter((e) => e.type === "text" && !e.containerId).map((e) => {
     const c = document.createElement("canvas").getContext("2d");
     const name = { 200: "Inter", 201: "Inter Bold", 202: "Source Serif", 203: "Barlow Condensed", 204: "Caveat", 2: "Helvetica" }[e.fontFamily];
     c.font = `${e.fontSize}px ${name}`;
@@ -1704,8 +1659,8 @@ test("fonts: obeya's fonts in the font menu, by name in patches, measured in the
     assert.ok(Math.abs(w - measured) <= 2, `${id}: width ${w}, measured ${measured}`);
   }
   // The font menu lists them, and Helvetica and Cascadia without the "old" badge.
-  const t0 = await A.evaluate(() => window.obeyaTest.elements().find((e) => e.id === "t0"));
-  const at = await A.evaluate(([x, y]) => window.obeyaTest.toClient(x, y), [t0.x + 10, t0.y + t0.height / 2]);
+  const t0 = await A.evaluate(() => window.workbenchTest.elements().find((e) => e.id === "t0"));
+  const at = await A.evaluate(([x, y]) => window.workbenchTest.toClient(x, y), [t0.x + 10, t0.y + t0.height / 2]);
   await A.mouse.click(at.x, at.y);
   await A.locator('[data-testid="font-family-show-fonts"]').click();
   const menu = A.locator(".dropdown-menu.fonts"); // a popover, outside the picker
@@ -1737,8 +1692,8 @@ test("navigation: Back and Forward move between pages; picker rows are links (ne
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
-  const T = (fn, ...args) => A.evaluate(([f, a]) => window.obeyaTest[f](...a), [fn, args]);
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
+  const T = (fn, ...args) => A.evaluate(([f, a]) => window.workbenchTest[f](...a), [fn, args]);
   const onPage = (name, what) => until(async () => (await T("page")) === name && new URL(A.url()).searchParams.get("page") === name, { what });
   const row = (name) => `[data-testid=picker-row][data-name="${name}"]`;
 
@@ -1783,7 +1738,7 @@ test("mermaid: a flowchart as editable elements with stable ids; re-running repl
   u.searchParams.set("test", "1");
   const A = await S.context.newPage();
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   const flow = "flowchart TD\n A[Christmas] -->|Get money| B(Go shopping)\n B --> C{Let me think}\n";
   let r = await cli(["mermaid", "mm", "--file", "-", "--id", "x", "--at", "100,200"], { stdin: flow });
   assert.equal(r.code, 0, r.stdout + r.stderr);
@@ -1826,9 +1781,9 @@ test("v0.3 patches: a redraw stacks re-created ids in the patch's order; pins; a
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1600, height: 1000 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   const patch = (p, ...flags) => cli(["patch", "v03", "--file", "-", ...flags], { stdin: JSON.stringify(p) });
-  const order = async () => (await A.evaluate(() => window.obeyaTest.elements().map((e) => e.id)));
+  const order = async () => (await A.evaluate(() => window.workbenchTest.elements().map((e) => e.id)));
   // A text drawn under a dark panel, then the frame redrawn the right way round.
   let r = await patch({ skeleton: [{ type: "text", id: "T", x: 20, y: 20, text: "hello" }, { type: "rectangle", id: "R", x: 0, y: 0, width: 300, height: 200, backgroundColor: "#0f2a3a", fillStyle: "solid" }] });
   assert.equal(r.code, 0, r.stdout);
@@ -1843,7 +1798,7 @@ test("v0.3 patches: a redraw stacks re-created ids in the patch's order; pins; a
     { type: "rectangle", id: "card", x: 1100, y: 100, width: 200, height: 100, frameId: "fr", label: { text: "card" } },
   ], pins: { id: "rv", items: [{ on: "card", note: "Too small" }] } }, "--style", "sketch");
   assert.equal(r.code, 0, r.stdout);
-  const els = await A.evaluate(() => window.obeyaTest.elements());
+  const els = await A.evaluate(() => window.workbenchTest.elements());
   const by = (id) => els.find((e) => e.id === id);
   assert.equal(by("fr-bg").locked, true, "a shape that fills its frame is locked");
   assert.equal(by("card").roughness, 1, "the sketch medium");
@@ -1853,7 +1808,7 @@ test("v0.3 patches: a redraw stacks re-created ids in the patch's order; pins; a
   assert.ok(by("rv-1-t").x > by("card").x + by("card").width, "the note beside the card");
   r = await patch({ pins: { id: "rv", items: [{ on: "card", note: "Still small" }, { on: "fr-bg", note: "Nice" }] } });
   assert.equal(r.code, 0, r.stdout);
-  await until(async () => (await A.evaluate(() => window.obeyaTest.elements().filter((e) => e.customData?.pins === "rv" && e.customData.pin).length)) === 2, { what: "two pins" });
+  await until(async () => (await A.evaluate(() => window.workbenchTest.elements().filter((e) => e.customData?.pins === "rv" && e.customData.pin).length)) === 2, { what: "two pins" });
   // Pins go where the same patch's layout and edits leave their elements, and can
   // be on a new element that only layout places.
   r = await patch({ skeleton: [{ type: "rectangle", id: "mv", x: 0, y: 600, width: 160, height: 80 }, { type: "rectangle", id: "ed", x: 300, y: 600, width: 160, height: 80 }] });
@@ -1865,7 +1820,7 @@ test("v0.3 patches: a redraw stacks re-created ids in the patch's order; pins; a
     pins: { id: "mp", items: [{ on: "mv", note: "moved by layout" }, { on: "ed", note: "moved by an edit" }, { on: "nw", note: "placed by layout" }] },
   });
   assert.equal(r.code, 0, r.stdout);
-  const after = await A.evaluate(() => window.obeyaTest.elements());
+  const after = await A.evaluate(() => window.workbenchTest.elements());
   for (const [n, on] of [[1, "mv"], [2, "ed"], [3, "nw"]]) {
     const pin = after.find((e) => e.id === `mp-${n}`), el = after.find((e) => e.id === on);
     const off = Math.hypot(pin.x + pin.width / 2 - (el.x + el.width), pin.y + pin.height / 2 - el.y);
@@ -1873,19 +1828,19 @@ test("v0.3 patches: a redraw stacks re-created ids in the patch's order; pins; a
   }
   // Re-applying a free text's skeleton keeps its font, with or without a look.
   r = await patch({ skeleton: [{ type: "text", id: "tt", x: 0, y: 400, text: "Title", fontFamily: "Nunito", fontSize: 40 }] }, "--style", "clean");
-  const font = (await A.evaluate(() => window.obeyaTest.elements().find((e) => e.id === "tt").fontFamily));
+  const font = (await A.evaluate(() => window.workbenchTest.elements().find((e) => e.id === "tt").fontFamily));
   r = await patch({ skeleton: [{ type: "text", id: "tt", x: 0, y: 400, text: "Title, again" }] }, "--style", "clean");
   assert.equal(r.code, 0, r.stdout);
-  await until(async () => (await A.evaluate(() => window.obeyaTest.elements().find((e) => e.id === "tt").text)) === "Title, again", { what: "reworded" });
-  assert.equal(await A.evaluate(() => window.obeyaTest.elements().find((e) => e.id === "tt").fontFamily), font, "the font is kept");
-  assert.equal(await A.evaluate(() => window.obeyaTest.elements().find((e) => e.id === "tt").fontSize), 40);
+  await until(async () => (await A.evaluate(() => window.workbenchTest.elements().find((e) => e.id === "tt").text)) === "Title, again", { what: "reworded" });
+  assert.equal(await A.evaluate(() => window.workbenchTest.elements().find((e) => e.id === "tt").fontFamily), font, "the font is kept");
+  assert.equal(await A.evaluate(() => window.workbenchTest.elements().find((e) => e.id === "tt").fontSize), 40);
   r = await patch({ skeleton: [{ type: "rectangle", id: "d", x: 0, y: 0 }, { type: "rectangle", id: "d", x: 9, y: 9 }] });
   assert.equal(r.json.error.code, "invalid_patch");
   await A.close();
 });
 
 test("docs: a .md opens read-only in the tab at a heading; links go both ways; raw HTML is text; it reloads when the file changes; swiping never goes Back", { skip }, async () => {
-  const dir = S.env.OBEYA_DIR;
+  const dir = S.env.WORKBENCH_DIR;
   fs.mkdirSync(path.join(dir, "notes"), { recursive: true });
   const md = (extra = "") => `# Spec\n\nIntro <script>window.pwned = 1</script> <b>bold</b>.\n\n[the board](?page=docboard&element=f1) · [bad](javascript:alert(1)) · [next](#3-requirements)\n\n${"Filler line.\n\n".repeat(80)}## 3 Requirements\n\nThe list.${extra}\n\n${"More.\n\n".repeat(80)}`;
   fs.writeFileSync(path.join(dir, "notes", "spec.md"), md());
@@ -1898,7 +1853,7 @@ test("docs: a .md opens read-only in the tab at a heading; links go both ways; r
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1200, height: 800 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc shown", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc shown", timeout: 60000 });
   assert.equal(await A.evaluate(() => getComputedStyle(document.body).overscrollBehaviorX), "none");
   await until(() => A.evaluate(() => { const h = document.getElementById("3-requirements"); return h && h.getBoundingClientRect().top < 200; }), { what: "scrolled to the heading" });
   assert.equal(await A.evaluate(() => window.pwned), undefined, "a doc never runs its HTML");
@@ -1906,7 +1861,7 @@ test("docs: a .md opens read-only in the tab at a heading; links go both ways; r
   assert.equal(await A.evaluate(() => [...document.querySelectorAll("#doc a")].find((a) => a.textContent === "bad").hasAttribute("href")), false);
   // The doc → the drawing's frame; Back → the doc again.
   await A.click("#doc a:text('the board')");
-  await until(() => A.evaluate(() => !document.body.classList.contains("doc-open") && window.obeyaTest.page() === "docboard"), { what: "the drawing" });
+  await until(() => A.evaluate(() => !document.body.classList.contains("doc-open") && window.workbenchTest.page() === "docboard"), { what: "the drawing" });
   await A.goBack();
   await until(() => A.evaluate(() => document.body.classList.contains("doc-open")), { what: "the doc after Back" });
   // The file changes: the tab shows the new text.
@@ -1934,7 +1889,7 @@ test("docs: a .md opens read-only in the tab at a heading; links go both ways; r
   // The menu on a doc is the doc's: new, open, rename, the theme, about; nothing from the canvas.
   await A.click(".main-menu-trigger");
   const items = await A.$$eval(".dropdown-menu-item", (els) => els.map((e) => e.textContent.trim()));
-  assert.deepEqual(items.map((t) => t.replace(/\s*(Cmd|Ctrl|Shift)\+.*$/, "")), ["New page…", "Open page…", "Rename or move this doc…", "Dark mode", "About obeya"]);
+  assert.deepEqual(items.map((t) => t.replace(/\s*(Cmd|Ctrl|Shift)\+.*$/, "")), ["New page…", "Open page…", "Rename or move this doc…", "Dark mode", "About Workbench"]);
   // Rename it from the menu: the file moves, the tab follows, .md stays.
   await A.click("[data-testid=menu-rename]");
   await A.fill("[data-testid=rename-name]", "renamed");
@@ -1962,7 +1917,7 @@ test("a server killed before it saves: an open tab sends back what it had newer,
   const patch = (p) => cli(["patch", "crash", "--file", "-"], { stdin: JSON.stringify(p) });
   const ids = Array.from({ length: 12 }, (_, k) => `c${k}`);
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready()), { what: "tab ready", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready()), { what: "tab ready", timeout: 60000 });
   let r = await patch({ skeleton: ids.map((id, k) => ({ type: "rectangle", id, x: k * 60, y: 0, width: 50, height: 50 })) });
   assert.equal(r.code, 0, r.stdout);
   await sleep(1500); // saved
@@ -1981,7 +1936,7 @@ test("a server killed before it saves: an open tab sends back what it had newer,
 });
 
 test("docs: Edit with EasyMDE where you were reading; autosave; side by side; the agent's lines merge in; a clash asks; New doc", { skip }, async () => {
-  const dir = S.env.OBEYA_DIR;
+  const dir = S.env.WORKBENCH_DIR;
   const file = path.join(dir, "notes", "edit.md");
   fs.mkdirSync(path.join(dir, "notes"), { recursive: true });
   const filler = (w) => Array.from({ length: 40 }, (_, i) => `${w} line ${i}.\n\n`).join("");
@@ -2001,7 +1956,7 @@ test("docs: Edit with EasyMDE where you were reading; autosave; side by side; th
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1200, height: 800 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc shown", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc shown", timeout: 60000 });
   assert.equal(await A.textContent("[data-testid=doc-mode]"), "Edit");
   assert.equal(await A.evaluate(() => document.querySelector("#doc .EasyMDEContainer")), null, "no editor until Edit");
   const cm = (fn, ...args) => A.evaluate(([f, a]) => { const c = document.querySelector("#doc .CodeMirror").CodeMirror; return new Function("cm", "a", f)(c, a); }, [fn, args]);
@@ -2113,7 +2068,7 @@ function splitDoc() {
 }
 
 test("docs: side by side keeps both panes on the same line, whichever you scroll, at any window size, after a reload", { skip }, async () => {
-  const dir = S.env.OBEYA_DIR;
+  const dir = S.env.WORKBENCH_DIR;
   fs.mkdirSync(path.join(dir, "notes"), { recursive: true });
   fs.writeFileSync(path.join(dir, "notes", "split.md"), splitDoc());
   const opened = await cli(["open", "splitboard", "--no-open"]);
@@ -2143,7 +2098,7 @@ test("docs: side by side keeps both panes on the same line, whichever you scroll
     const A = await S.context.newPage();
     await A.setViewportSize({ width: w, height: h });
     await A.goto(u.href);
-    await until(() => A.evaluate(() => window.obeyaTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc", timeout: 60000 });
+    await until(() => A.evaluate(() => window.workbenchTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc", timeout: 60000 });
     await A.click("[data-testid=doc-mode]");
     await until(() => A.evaluate(() => document.querySelector("#doc .CodeMirror")?.CodeMirror), { what: "EasyMDE", timeout: 60000 });
     await until(() => A.evaluate(() => document.querySelector("#doc [data-testid=doc-preview] h2")), { what: "the preview, on from the start" });
@@ -2249,7 +2204,7 @@ test("docs: side by side keeps both panes on the same line, whichever you scroll
 });
 
 test("docs: Edit is readable in both themes: selected text, the landing tint, inline code, the active toolbar button (contrast at least 3:1), hairline separators", { skip }, async () => {
-  const dir = S.env.OBEYA_DIR;
+  const dir = S.env.WORKBENCH_DIR;
   fs.mkdirSync(path.join(dir, "notes"), { recursive: true });
   fs.writeFileSync(path.join(dir, "notes", "dark.md"), "# Dark\n\nGives: a doc opens exactly as today, plus `one` Edit button.\n\n- A **bold** bullet.\n");
   const opened = await cli(["open", "darkboard", "--no-open"]);
@@ -2260,7 +2215,7 @@ test("docs: Edit is readable in both themes: selected text, the landing tint, in
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1200, height: 800 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc", timeout: 60000 });
   const contrastOf = (sel, bgSel) => A.evaluate(([s, b]) => {
     const rgb = (c) => (c.match(/[\d.]+/g) ?? []).map(Number);
     const lum = ([r, g, bl]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl); };
@@ -2315,7 +2270,7 @@ test("docs: Edit is readable in both themes: selected text, the landing tint, in
 });
 
 test("docs: what changed on disk is tinted and fades, in Read and in the side-by-side preview: the paragraph, the one bullet, the one table row", { skip }, async () => {
-  const dir = S.env.OBEYA_DIR, file = path.join(dir, "notes", "tint.md");
+  const dir = S.env.WORKBENCH_DIR, file = path.join(dir, "notes", "tint.md");
   fs.mkdirSync(path.join(dir, "notes"), { recursive: true });
   const doc = (p = "First paragraph.", b = "Bullet two", r = "| 2 | two |") => `# Tint\n\n${p}\n\n- Bullet one\n- ${b}\n- Bullet three\n\n| # | Name |\n|---|---|\n| 1 | one |\n${r}\n| 3 | three |\n\nLast paragraph.\n`;
   fs.writeFileSync(file, doc());
@@ -2327,7 +2282,7 @@ test("docs: what changed on disk is tinted and fades, in Read and in the side-by
   const A = await S.context.newPage();
   await A.setViewportSize({ width: 1400, height: 900 });
   await A.goto(u.href);
-  await until(() => A.evaluate(() => window.obeyaTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc", timeout: 60000 });
+  await until(() => A.evaluate(() => window.workbenchTest?.ready() && document.body.classList.contains("doc-open")), { what: "the doc", timeout: 60000 });
   const tinted = (root) => A.evaluate((r) => [...document.querySelectorAll(`${r} .doc-changed`)].map((e) => [e.tagName, e.textContent.trim().replace(/\s+/g, " "), getComputedStyle(e.tagName === "TR" ? e.firstElementChild : e).animationName]), root);
   // Read: the agent changes a paragraph, one bullet and one table row.
   fs.writeFileSync(file, doc("First paragraph, changed.", "Bullet two, changed", "| 2 | two, changed |"));

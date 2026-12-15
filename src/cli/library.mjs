@@ -50,7 +50,7 @@ async function librarySheet(plan, client, note, env, cwd, library, out) {
   });
 }
 
-/** Tell a running obeya server (never start one) that the library cache changed. */
+/** Tell a running Workbench server (never start one) that the library cache changed. */
 export async function notifyLibraries(plan, client) {
   try {
     const i = await client.info();
@@ -58,7 +58,7 @@ export async function notifyLibraries(plan, client) {
   } catch {} // best effort: the sidebar catches up on the next page load
 }
 
-/** library commands that need no obeya server (or start one only to render a sheet). */
+/** library commands that need no Workbench server (or start one only to render a sheet). */
 export async function runLibrary(plan, client, note, env, cwd) {
   const { name: cmd, flags } = plan;
   switch (cmd) {

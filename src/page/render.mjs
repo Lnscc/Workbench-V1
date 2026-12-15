@@ -8,7 +8,7 @@ import { isCanvasLink } from "./links.mjs";
 import { bounds, boxAround, capScale, frameToWiden, overlapsBox } from "/lib/geometry.mjs";
 
 const AROUND_MARGIN = 40; // scene units of context around the elements a shot crops to
-const AREA_ID = "__obeya_shot_area";
+const AREA_ID = "__workbench_shot_area";
 
 // A frame that isn't on the page, around `box`. Excalidraw's frame export clips
 // to it and draws only its children, so the elements overlapping the box are

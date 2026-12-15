@@ -1,7 +1,7 @@
 # Reading what the person did
 
 ```bash
-obeya changes roadmap       # the person's edits since your last read, then moves your cursor
+workbench changes roadmap       # the person's edits since your last read, then moves your cursor
 ```
 
 The cursor survives restarts, so calling it twice in a row returns nothing the second time. Your own edits are left out. Flags:
@@ -26,9 +26,9 @@ Treat annotations as instructions: a circled sticky with a comment next to it me
 Hear about moves across lines that matter (a release line, swimlanes). Register once per session; `set` is idempotent:
 
 ```bash
-obeya band set roadmap release-1 --y 600            # a horizontal line
-obeya band set roadmap lane-backend --y 700 --to 900 # a horizontal strip (--x for vertical)
-obeya band list roadmap
+workbench band set roadmap release-1 --y 600            # a horizontal line
+workbench band set roadmap lane-backend --y 700 --to 900 # a horizontal strip (--x for vertical)
+workbench band list roadmap
 ```
 
 A move whose element centre changes side gets `crossed: [{band, from, to}]`, with sides `before` (above / left), `inside`, `after` (below / right). For a negative coordinate write `--y=-50`.

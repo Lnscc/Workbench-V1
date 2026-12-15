@@ -1,6 +1,6 @@
 node_modules/
-.obeya/
+.workbench/
 .excalidraw-local/
-/obeya/
+/boards/
 *.tmp
 .DS_Store

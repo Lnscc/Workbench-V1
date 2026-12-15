@@ -2,7 +2,7 @@ import { validPageName, normalizePageName, joinName, NAME_RULE } from "/lib/name
 import { React, h } from "../deps.mjs";
 import { makePage, openPage } from "../pages.mjs";
 
-const KIND_KEY = "obeya.newKind";
+const KIND_KEY = "workbench.newKind";
 import { closeOnBackdrop, toast } from "./common.mjs";
 import { FolderField } from "./folder-field.mjs";
 

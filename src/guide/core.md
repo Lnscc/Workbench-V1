@@ -1,16 +1,16 @@
 ---
-name: obeya
+name: workbench
 description: "Draw on a live Excalidraw canvas that the person also has open in their browser, and read back what they drew, moved or annotated. Use when the user asks to sketch, diagram, wireframe, story-map or brainstorm visually with you, to put something on 'the canvas', 'the board', 'the wall' or 'the whiteboard', or to look at what they changed there; also for kanban and triage boards, asking them to review or answer on a page, clickable prototypes and slides, and exporting a page as SVG, PNG, PDF or an HTML deck. Local only: drawings stay on this machine as .excalidraw files. Do not use for one-off image generation that the person won't edit."
 ---
 
-# obeya
+# Workbench
 
-You and the person share an Excalidraw canvas. They draw in a browser tab; you use the `obeya` CLI, which prints JSON. A *page* is one `.excalidraw` file in the pages folder (`--dir`); a *frame* is an area on a page (a slide when presenting). "The board", "the wall", "the whiteboard" mean a page.
+The user edits in a browser. Use the `workbench` CLI for JSON. A page (board, wall, whiteboard) is one `.excalidraw` file under `--dir`. A frame is a region or presentation slide.
 
-- **Pages folder:** the person's choice. If they haven't said, ask; then pass the same `--dir` on every command (or set `OBEYA_DIR`). Default `./obeya`. Don't create files or folders they didn't ask for.
-- **Links:** `obeya status` and `obeya open` print the URL; each pages folder has its own port. Don't guess ports.
-- **Syntax:** `obeya <command> --help`. A command with missing arguments prints its help and changes nothing.
-- **Never write `.excalidraw` files** or `<dir>/.obeya/` yourself: the server is their only writer; writing them overwrites the person's open edits.
+- **Pages folder:** the person's choice. If they haven't said, ask; then pass the same `--dir` on every command (or set `WORKBENCH_DIR`). Default `./boards`. Don't create files or folders they didn't ask for.
+- **Links:** `workbench status` and `workbench open` print the URL; each pages folder has its own port. Don't guess ports.
+- **Syntax:** `workbench <command> --help`. A command with missing arguments prints its help and changes nothing.
+- **Never write `.excalidraw` files** or `<dir>/.workbench/` yourself: the server is their only writer; writing them overwrites the person's open edits.
 
 ## Output
 
@@ -25,15 +25,15 @@ The server starts itself when needed and stops after 12 idle hours; a stopped se
 ## Read, cheapest first
 
 ```bash
-obeya pages                   # pages, frame counts, last edit
-obeya describe <page> --format text   # frames, elements, labels, ids: start here
-obeya get <page> --frame <id>  # boxes and coordinates, to place or move things
-obeya lint <page>             # overlaps, clipped text, misrouted arrows, contrast, …
+workbench pages                   # pages, frame counts, last edit
+workbench describe <page> --format text   # frames, elements, labels, ids: start here
+workbench get <page> --frame <id>  # boxes and coordinates, to place or move things
+workbench lint <page>             # overlaps, clipped text, misrouted arrows, contrast, …
 ```
 
 ## Patch
 
-`obeya patch <page> --file -` with JSON on stdin: `skeleton` creates, `elements` edits by `id`, `delete`, `toBack`/`toFront`, `layout` places things for you. **Run `obeya --skill patch` before your first patch**: shapes, examples, layout, and what the editor adjusts.
+`workbench patch <page> --file -` with JSON on stdin: `skeleton` creates, `elements` edits by `id`, `delete`, `toBack`/`toFront`, `layout` places things for you. **Run `workbench --skill patch` before your first patch**: shapes, examples, layout, and what the editor adjusts.
 
 - **Boards: don't compute coordinates**; `layout` places things (`place`, `align`, `grid`, `distribute`); `stack` sets what's drawn on top. Mockups: a script.
 - **Over ~10 elements, or repetitive**: generate the patch with a short script; base style once via `defaults` (`--skill patch`).
@@ -42,20 +42,20 @@ obeya lint <page>             # overlaps, clipped text, misrouted arrows, contra
 
 ## When to reach for what
 
-- **Before you rearrange** anything the person can see, read `obeya changes <page>`: they may have circled or annotated it. Move their marks with it, or ask (`--skill changes`).
-- **When the person says they changed something**, read `obeya changes <page>` and treat circles, arrows and notes as instructions.
-- **Whenever the person should look at a page**: after you change it for them, or it asks something (questions, triage, review, ranking). Start `obeya wait <page> --frame <id> --ask "…"` in the background, every round, instead of asking in chat: their marks come back when they press Done (`--skill wait`).
+- **Before you rearrange** anything the person can see, read `workbench changes <page>`: they may have circled or annotated it. Move their marks with it, or ask (`--skill changes`).
+- **When the person says they changed something**, read `workbench changes <page>` and treat circles, arrows and notes as instructions.
+- **Whenever the person should look at a page**: after you change it for them, or it asks something (questions, triage, review, ranking). Start `workbench wait <page> --frame <id> --ask "…"` in the background, every round, instead of asking in chat: their marks come back when they press Done (`--skill wait`).
 - **Pictures over text**: compose components (`--skill components`); icons from `--skill library`.
-- **Flowcharts, sequence, class, state, ER diagrams**: Mermaid via `obeya mermaid` (`--skill mermaid`).
+- **Flowcharts, sequence, class, state, ER diagrams**: Mermaid via `workbench mermaid` (`--skill mermaid`).
 - **Sketch, clean or hifi** (asked for, or chosen for the audience: rough for a working session, hifi for a sign-off): `--skill design` + `--skill <it>`, then `--style <it>`.
 
 ## Check your work
 
 1. Fix each patch's `warnings`.
-2. After a batch, `obeya lint <page>` (and `describe --layout --frame <id>`): far cheaper than a screenshot.
-3. Screenshot only **a new page or a frame you built**, once, scoped to it (`obeya shot <page> --frame <id>`, or the page), and read the PNG. After edits to an existing page, stop at step 2 and wait: they mark what's wrong.
+2. After a batch, `workbench lint <page>` (and `describe --layout --frame <id>`): far cheaper than a screenshot.
+3. Screenshot only **a new page or a frame you built**, once, scoped to it (`workbench shot <page> --frame <id>`, or the page), and read the PNG. After edits to an existing page, stop at step 2 and wait: they mark what's wrong.
 
-## Topics: `obeya --skill <topic>`
+## Topics: `workbench --skill <topic>`
 
 - `patch`: shapes, examples, layout directives, pins, groups
 - `design`: thinking before you draw
@@ -72,4 +72,4 @@ obeya lint <page>             # overlaps, clipped text, misrouted arrows, contra
 - `server`: ports, tabs, starting, stopping, `--no-open`
 - `safety`: what stays on this machine
 
-`obeya --skill all` prints this and every topic.
+`workbench --skill all` prints this and every topic.

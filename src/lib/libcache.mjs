@@ -20,20 +20,20 @@ export class LibraryError extends Error {
   }
 }
 
-/** Per-user cache dir: $OBEYA_CACHE, $XDG_CACHE_HOME, or the OS default. */
-export function cacheDir(env = process.env, platform = process.platform, home = os.homedir(), name = "obeya") {
-  if (env.OBEYA_CACHE) return path.resolve(env.OBEYA_CACHE);
+/** Per-user cache dir: $WORKBENCH_CACHE, $XDG_CACHE_HOME, or the OS default. */
+export function cacheDir(env = process.env, platform = process.platform, home = os.homedir(), name = "workbench") {
+  if (env.WORKBENCH_CACHE) return path.resolve(env.WORKBENCH_CACHE);
   if (env.XDG_CACHE_HOME) return path.join(env.XDG_CACHE_HOME, name);
   if (platform === "darwin") return path.join(home, "Library", "Caches", name);
   if (platform === "win32") return path.join(env.LOCALAPPDATA || path.join(home, "AppData", "Local"), name, "Cache");
   return path.join(home, ".cache", name);
 }
 /**
- * Move the cache from before the project was called obeya, once: it can hold
+ * Move the cache from before the project was called workbench, once: it can hold
  * libraries the person added from local files, which can't be downloaded again.
  */
 export function migrateCache(env = process.env, platform = process.platform, home = os.homedir()) {
-  if (env.OBEYA_CACHE) return false;
+  if (env.WORKBENCH_CACHE) return false;
   const from = cacheDir(env, platform, home, "excalidraw-local"), to = cacheDir(env, platform, home);
   if (!fs.existsSync(from) || fs.existsSync(to)) return false;
   fs.mkdirSync(path.dirname(to), { recursive: true });
@@ -45,7 +45,7 @@ const libDir = (env) => {
   if (!migrated) migrated = true, migrateCache(env);
   return path.join(cacheDir(env), "libraries");
 };
-const catalogueBase = (env) => (env.OBEYA_CATALOGUE_URL || DEFAULT_CATALOGUE).replace(/\/+$/, "");
+const catalogueBase = (env) => (env.WORKBENCH_CATALOGUE_URL || DEFAULT_CATALOGUE).replace(/\/+$/, "");
 
 function writeAtomic(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -195,7 +195,7 @@ async function fromCatalogue(env, id) {
   const e = entries.find((x) => x.id === id);
   if (!e) {
     const near = searchCatalogue(entries, id.replace(/[-._]+/g, " "), 5).map((x) => x.id);
-    throw new LibraryError("unknown_library", `no library "${id}" in the catalogue; try \`obeya library search <words>\``, near.length ? { suggestions: near } : {});
+    throw new LibraryError("unknown_library", `no library "${id}" in the catalogue; try \`workbench library search <words>\``, near.length ? { suggestions: near } : {});
   }
   const text = await download(`${catalogueBase(env)}/libraries/${e.source}`);
   return store(env, {

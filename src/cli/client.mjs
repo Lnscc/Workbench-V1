@@ -3,7 +3,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ensureSidecar, logFile, sameDir } from "../lib/paths.mjs";
-import { isNewer } from "../lib/update.mjs";
+import { isNewer } from "./version.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SERVER = path.join(here, "..", "server", "main.mjs");
@@ -34,7 +34,7 @@ export function makeClient(plan) {
       const res = await fetch(`${base}/api/info`, { signal: AbortSignal.timeout(1000) });
       if (!res.ok) return { foreign: true };
       const body = await res.json().catch(() => null);
-      return body?.app === "obeya" ? body : { foreign: true };
+      return body?.app === "workbench" ? body : { foreign: true };
     } catch {
       // Nothing answered (refused, reset while shutting down, timeout). If
       // something non-HTTP holds the port, starting the server reports it.
@@ -51,7 +51,7 @@ export function makeClient(plan) {
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch {
-      throw new CliError("server_unreachable", `obeya server not reachable at ${base}`);
+      throw new CliError("server_unreachable", `Workbench server not reachable at ${base}`);
     }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.error) {
@@ -76,13 +76,13 @@ export function makeClient(plan) {
 /** Start the server in the background if it isn't running; refuse if the port belongs to another dir or app. */
 export async function ensureServer(plan, client, note) {
   let i = await client.info();
-  if (i?.foreign) throw new CliError("port_in_use", `port ${plan.port} is in use by something other than obeya; pass --port`);
+  if (i?.foreign) throw new CliError("port_in_use", `port ${plan.port} is in use by something other than workbench; pass --port`);
   if (i) {
     if (!sameDir(i.dir, plan.dir)) {
       throw new CliError("port_in_use_other_dir", `port ${plan.port} is serving a canvas for a different directory; pass --port to use another`, { serving: i.dir });
     }
     if (!isNewer(VERSION, i.version)) return i;
-    // obeya was updated while its server ran: stop the old one (it saves
+    // workbench was updated while its server ran: stop the old one (it saves
     // first), then start this version. Open tabs reconnect and reload.
     await client.call("POST", "/api/shutdown").catch(() => {});
     for (let t = 0; t < 50 && (await client.info()); t++) await sleep(100);
@@ -111,7 +111,7 @@ export async function ensureServer(plan, client, note) {
     try {
       tail = fs.readFileSync(logFile(plan.dir), "utf8").trim().split("\n").slice(-3).join(" | ");
     } catch {}
-    throw new CliError("server_start_failed", `server did not start within ${SERVER_START_MS / 1000}s${exited !== null ? ` (exit ${exited})` : ""}; see .obeya/server.log in the pages dir`, tail ? { log: tail } : {});
+    throw new CliError("server_start_failed", `server did not start within ${SERVER_START_MS / 1000}s${exited !== null ? ` (exit ${exited})` : ""}; see .workbench/server.log in the pages dir`, tail ? { log: tail } : {});
   }
   return { ...i, started: true };
 }

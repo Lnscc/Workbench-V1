@@ -52,19 +52,19 @@ test("saves are atomic, git-ignored state stays in the sidecar dir", () => {
   s.merge("board", [rect("r1")], "user");
   s.flush();
   const top = fs.readdirSync(dir).sort();
-  assert.deepEqual(top, [".obeya", "board.excalidraw"]);
+  assert.deepEqual(top, [".workbench", "board.excalidraw"]);
   const scene = JSON.parse(fs.readFileSync(path.join(dir, "board.excalidraw"), "utf8"));
   assert.equal(scene.type, "excalidraw");
   assert.equal(scene.elements[0].id, "r1");
-  assert.equal(fs.readFileSync(path.join(dir, ".obeya", ".gitignore"), "utf8").trim().split("\n").pop(), "*");
-  assert.deepEqual(fs.readdirSync(path.join(dir, ".obeya")).filter((f) => f.endsWith(".tmp")), []);
+  assert.equal(fs.readFileSync(path.join(dir, ".workbench", ".gitignore"), "utf8").trim().split("\n").pop(), "*");
+  assert.deepEqual(fs.readdirSync(path.join(dir, ".workbench")).filter((f) => f.endsWith(".tmp")), []);
 });
 
 test("a torn last log line is skipped", () => {
   const dir = tmpDir();
   const a = new PageStore(dir);
   a.merge("board", [rect("r1")], "user");
-  fs.appendFileSync(path.join(dir, ".obeya", "board.changes.jsonl"), '{"rev":2,"sou');
+  fs.appendFileSync(path.join(dir, ".workbench", "board.changes.jsonl"), '{"rev":2,"sou');
   assert.equal(new PageStore(dir).changes("board").entries.length, 1);
 });
 
@@ -140,15 +140,15 @@ test("folders: pages in subfolders are listed by path; hidden folders, node_modu
   assert.throws(() => s.load("linked/../../x"), (err) => err.code === "bad_page_name");
 });
 
-test("folders: a page is created in its folder, with its change log mirrored under .obeya/", () => {
+test("folders: a page is created in its folder, with its change log mirrored under .workbench/", () => {
   const dir = tmpDir();
   const s = new PageStore(dir, { saveDelayMs: 0 });
   s.create("project-a/overview");
   assert.ok(fs.existsSync(path.join(dir, "project-a", "overview.excalidraw")));
   s.merge("project-a/overview", [rect("r")], "user");
-  assert.ok(fs.existsSync(path.join(dir, ".obeya", "project-a", "overview.changes.jsonl")));
+  assert.ok(fs.existsSync(path.join(dir, ".workbench", "project-a", "overview.changes.jsonl")));
   s.setBand("project-a/overview", { name: "line", axis: "y", from: 1, to: 1 });
-  assert.ok(fs.existsSync(path.join(dir, ".obeya", "project-a", "overview.bands.json")));
+  assert.ok(fs.existsSync(path.join(dir, ".workbench", "project-a", "overview.bands.json")));
   assert.equal(new PageStore(dir).changes("project-a/overview").rev, 1, "the log is found again after a restart");
 });
 
@@ -173,7 +173,7 @@ test("folders: moving a page takes its log, bands and cursors; folders it leaves
   s.rename("project-a/overview", "project-b/research/overview");
   assert.ok(fs.existsSync(path.join(dir, "project-b", "research", "overview.excalidraw")));
   assert.ok(fs.existsSync(path.join(dir, "project-a")), "a folder with other files stays");
-  assert.ok(!fs.existsSync(path.join(dir, ".obeya", "project-a")), "its empty sidecar folder goes");
+  assert.ok(!fs.existsSync(path.join(dir, ".workbench", "project-a")), "its empty sidecar folder goes");
   assert.deepEqual(s.list(), ["project-b/research/overview"]);
   assert.equal(s.bands("project-b/research/overview")[0].name, "release");
   assert.equal(s.merge("project-b/research/overview", [rect("r2")], "agent")[0].rev, 2);
@@ -181,7 +181,7 @@ test("folders: moving a page takes its log, bands and cursors; folders it leaves
   assert.ok(!fs.existsSync(path.join(dir, "project-b")), "an emptied folder goes away");
 });
 
-test("delete: the page, its log and bands go to .obeya/.trash; cursors are dropped; the only page stays", () => {
+test("delete: the page, its log and bands go to .workbench/.trash; cursors are dropped; the only page stays", () => {
   const dir = tmpDir();
   const s = new PageStore(dir, { saveDelayMs: 10000, now: () => "2026-11-09T10:00:00.000Z" });
   s.create("keep");
@@ -190,12 +190,12 @@ test("delete: the page, its log and bands go to .obeya/.trash; cursors are dropp
   s.setBand("project-a/gone", { name: "b", axis: "x", from: 0, to: 0 });
   s.changes("project-a/gone", { since: "last", consumer: "me" });
   const trash = s.delete("project-a/gone");
-  assert.equal(path.relative(dir, trash), path.join(".obeya", ".trash", "2026-11-09T10-00-00-000Z"));
+  assert.equal(path.relative(dir, trash), path.join(".workbench", ".trash", "2026-11-09T10-00-00-000Z"));
   assert.equal(JSON.parse(fs.readFileSync(path.join(trash, "project-a", "gone.excalidraw"), "utf8")).elements[0].id, "r");
   for (const f of ["gone.changes.jsonl", "gone.bands.json"]) assert.ok(fs.existsSync(path.join(trash, "project-a", f)), f);
   assert.ok(!fs.existsSync(path.join(dir, "project-a")), "the emptied folder goes away");
   assert.deepEqual(s.list(), ["keep"]);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, ".obeya", "cursors.json"), "utf8"))["project-a/gone"], undefined);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, ".workbench", "cursors.json"), "utf8"))["project-a/gone"], undefined);
   assert.throws(() => s.delete("project-a/gone"), (err) => err.code === "unknown_page");
   assert.throws(() => s.delete("keep"), (err) => err.code === "last_page");
   s.create("project-a/gone"); // the name is free again

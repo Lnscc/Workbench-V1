@@ -28,7 +28,7 @@ export function anchors(headings) {
 }
 
 /**
- * Where a link in doc `from` goes: {page, element?, heading?} inside obeya, or
+ * Where a link in doc `from` goes: {page, element?, heading?} inside workbench, or
  * {external: href} for the web (http, https, mailto). Anything else (javascript:,
  * data:, file:) is {blocked: true}.
  */

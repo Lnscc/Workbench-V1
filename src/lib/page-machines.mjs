@@ -72,6 +72,6 @@ export const DIALOGS = {
     new: { on: { CLOSE: "canvas" } }, // ☰ New page…, the picker's + New
     rename: { on: { CLOSE: "canvas" } }, // ☰ Rename this page…
     export: { on: { CLOSE: "canvas" } }, // Cmd/Ctrl+Shift+E, ☰ Export…
-    about: { on: { CLOSE: "canvas" } }, // ☰ About obeya
+    about: { on: { CLOSE: "canvas" } }, // ☰ About Workbench
   },
 };

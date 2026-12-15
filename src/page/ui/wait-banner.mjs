@@ -10,10 +10,10 @@ export const KEY_DONE = MAC ? "⌘↵" : "Ctrl+Enter";
 
 export const waitsOn = (page) => (S.waits ?? []).filter((w) => w.page === page);
 
-/** "● obeya - kanban" while an agent waits on this page: easy to find among browser tabs. */
+/** "● Workbench - kanban" while an agent waits on this page: easy to find among browser tabs. */
 export function setTitle() {
   if (!S.currentPage) return;
-  document.title = `${waitsOn(S.currentPage).length ? "● " : ""}obeya - ${S.currentPage}`;
+  document.title = `${waitsOn(S.currentPage).length ? "● " : ""}Workbench - ${S.currentPage}`;
 }
 
 export function setWaits(waits) {

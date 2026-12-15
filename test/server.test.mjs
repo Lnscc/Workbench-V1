@@ -16,7 +16,7 @@ after(async () => {
 async function start() {
   const dir = tmpDir();
   const port = await freePort();
-  const env = { ...process.env, OBEYA_DIR: path.join(dir, "canvas"), OBEYA_PORT: String(port) };
+  const env = { ...process.env, WORKBENCH_DIR: path.join(dir, "canvas"), WORKBENCH_PORT: String(port) };
   const r = await run(["serve"], { env });
   assert.equal(r.code, 0, r.stdout);
   servers.push(env);
@@ -59,7 +59,7 @@ test("security: Host, Origin and fetch metadata are enforced; no token", async (
   const page = await raw(port, { path: "/" });
   assert.equal(page.status, 200);
   assert.equal(page.headers["x-frame-options"], "DENY");
-  assert.deepEqual(fs.readdirSync(path.join(dir, "canvas", ".obeya")).filter((f) => f.startsWith("server-")), []);
+  assert.deepEqual(fs.readdirSync(path.join(dir, "canvas", ".workbench")).filter((f) => f.startsWith("server-")), []);
 });
 
 test("user edits are logged, persisted, and read with --since last", async () => {
@@ -131,7 +131,7 @@ test("export-file: checks its request; renders through a tab; info says whether 
 test("idle timeout: the server saves and stops itself with no tab and no calls", async () => {
   const dir = tmpDir();
   const port = await freePort();
-  const env = { ...process.env, OBEYA_DIR: path.join(dir, "c"), OBEYA_PORT: String(port), OBEYA_IDLE_TIMEOUT: "0.01" }; // 0.6 s
+  const env = { ...process.env, WORKBENCH_DIR: path.join(dir, "c"), WORKBENCH_PORT: String(port), WORKBENCH_IDLE_TIMEOUT: "0.01" }; // 0.6 s
   const r = await run(["serve"], { env });
   assert.equal(r.code, 0, r.stdout);
   assert.equal((await raw(port, { path: "/api/info" })).json.idleTimeout, 0.01);
@@ -145,7 +145,7 @@ test("idle timeout: the server saves and stops itself with no tab and no calls",
 test("idle timeout 0 never stops", async () => {
   const dir = tmpDir();
   const port = await freePort();
-  const env = { ...process.env, OBEYA_DIR: path.join(dir, "c"), OBEYA_PORT: String(port) };
+  const env = { ...process.env, WORKBENCH_DIR: path.join(dir, "c"), WORKBENCH_PORT: String(port) };
   servers.push(env);
   const r = await run(["serve", "--idle-timeout", "0"], { env });
   assert.equal(r.code, 0, r.stdout);
@@ -184,7 +184,7 @@ test("bands: set, list, delete, and moves across them in `changes`", async () =>
 
   assert.deepEqual(j(await run(["band", "delete", "board", "release"], { env })).result.bands.map((b) => b.name), ["lane"]);
   assert.equal(j(await run(["band", "delete", "board", "release"], { env })).error.code, "unknown_band");
-  assert.ok(fs.existsSync(path.join(env.OBEYA_DIR, ".obeya", "board.bands.json")));
+  assert.ok(fs.existsSync(path.join(env.WORKBENCH_DIR, ".workbench", "board.bands.json")));
 });
 
 /** A stand-in tab on the event stream that answers agent patches with `reply`. */
@@ -247,12 +247,12 @@ test("the page's modules and shared lib modules are served (fixed shapes, an all
     }
   }
   for (const p of ["/page/main.mjs", "/page/ui/export-dialog.mjs", "/page/page.css"]) assert.equal((await raw(port, { path: p })).status, 200, p);
-  // The logo, exported from docs/brand/logo.excalidraw by Excalidraw itself.
+  // Both logo variants carry the Workbench title.
   for (const p of ["/page/logo.svg", "/page/logo-lockup.svg"]) {
     const r = await raw(port, { path: p });
     assert.equal(r.status, 200, p);
     assert.equal(r.headers["content-type"], "image/svg+xml");
-    assert.match(r.text, /svg-source:excalidraw/, `${p} is an Excalidraw export`);
+    assert.match(r.text, /<title>Workbench<\/title>/, p);
   }
   // A PNG favicon for browsers that don't show SVG ones, also at /favicon.ico.
   for (const p of ["/page/favicon.png", "/favicon.ico"]) {
@@ -264,7 +264,7 @@ test("the page's modules and shared lib modules are served (fixed shapes, an all
   const deps = (await raw(port, { path: "/page/deps.mjs" })).text;
   const pinned = /@excalidraw\/excalidraw@([^?"]+)\?/.exec(deps)[1];
   assert.match(deps, new RegExp(`EXCALIDRAW_VERSION = "${pinned.replace(/[.]/g, "\\.")}"`));
-  // The fonts obeya ships, by a fixed shape of name.
+  // The fonts Workbench ships, by a fixed shape of name.
   const font = await raw(port, { path: "/page/fonts/inter.woff2" });
   assert.equal(font.status, 200);
   assert.equal(font.headers["content-type"], "font/woff2");
@@ -277,19 +277,19 @@ test("the page's modules and shared lib modules are served (fixed shapes, an all
   }
 });
 
-test("a pages folder from before the rename keeps its change log: the server moves .excalidraw-local/ to .obeya/", async () => {
+test("a pages folder from before the rename keeps its change log: the server moves .excalidraw-local/ to .workbench/", async () => {
   const dir = tmpDir();
   const pages = path.join(dir, "canvas");
   fs.mkdirSync(path.join(pages, ".excalidraw-local"), { recursive: true });
   fs.writeFileSync(path.join(pages, "b.excalidraw"), JSON.stringify({ type: "excalidraw", version: 2, elements: [rect("r1")], appState: {}, files: {} }));
   fs.writeFileSync(path.join(pages, ".excalidraw-local", "b.changes.jsonl"), JSON.stringify({ rev: 7, at: "2026-11-01T00:00:00.000Z", source: "user", op: "added", id: "r1", type: "rectangle", fields: [] }) + "\n");
   const port = await freePort();
-  const env = { ...process.env, OBEYA_DIR: pages, OBEYA_PORT: String(port) };
+  const env = { ...process.env, WORKBENCH_DIR: pages, WORKBENCH_PORT: String(port) };
   servers.push(env);
   const r = JSON.parse((await run(["changes", "b", "--no-open"], { env })).stdout);
   assert.equal(r.result.rev, 7, "the old log was read");
   assert.equal(r.result.changes[0].id, "r1");
-  assert.ok(fs.existsSync(path.join(pages, ".obeya", "b.changes.jsonl")));
+  assert.ok(fs.existsSync(path.join(pages, ".workbench", "b.changes.jsonl")));
   assert.ok(!fs.existsSync(path.join(pages, ".excalidraw-local")));
 });
 
@@ -298,7 +298,7 @@ test("create a page: written now, before anything is drawn; an existing page or 
   const r = await raw(port, { method: "POST", path: "/api/pages/plans", headers: H() });
   assert.equal(r.status, 201, r.text);
   assert.deepEqual(r.json, { page: "plans", rev: 0 });
-  const file = path.join(env.OBEYA_DIR, "plans.excalidraw");
+  const file = path.join(env.WORKBENCH_DIR, "plans.excalidraw");
   assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).elements, []);
   assert.ok(JSON.parse((await run(["pages"], { env })).stdout).result.pages.some((p) => p.name === "plans"));
   const again = await raw(port, { method: "POST", path: "/api/pages/plans", headers: H() });
@@ -314,7 +314,7 @@ test("folders: pages in folders through URLs and the CLI; delete; names that try
   const { port, env } = await start();
   const P = (name) => `/api/pages/${encodeURIComponent(name)}`;
   assert.equal((await raw(port, { method: "POST", path: P("project-a/overview"), headers: H() })).status, 201);
-  assert.ok(fs.existsSync(path.join(env.OBEYA_DIR, "project-a", "overview.excalidraw")));
+  assert.ok(fs.existsSync(path.join(env.WORKBENCH_DIR, "project-a", "overview.excalidraw")));
   assert.equal((await raw(port, { method: "POST", path: P("Café Ideen"), headers: H() })).status, 201, "spaces and accents");
   const cli = async (...a) => JSON.parse((await run(a, { env })).stdout);
   assert.deepEqual((await cli("pages")).result.pages.map((p) => p.name), ["Café Ideen", "project-a/overview"]);
@@ -322,23 +322,23 @@ test("folders: pages in folders through URLs and the CLI; delete; names that try
   // The CLI's rename moves a page between folders.
   const moved = await cli("rename", "project-a/overview", "project-b/overview");
   assert.deepEqual(moved.result, { staleLinks: [] });
-  assert.ok(fs.existsSync(path.join(env.OBEYA_DIR, "project-b", "overview.excalidraw")) && !fs.existsSync(path.join(env.OBEYA_DIR, "project-a")));
+  assert.ok(fs.existsSync(path.join(env.WORKBENCH_DIR, "project-b", "overview.excalidraw")) && !fs.existsSync(path.join(env.WORKBENCH_DIR, "project-a")));
   // Names that try to leave the pages folder, or break the rule.
-  for (const bad of ["..%2Fx", "a%2F..%2F..%2Fx", "%2Fetc", "a%5Cb", "a%3Ab", ".obeya%2Fcursors", "%E0%A4%A"]) {
+  for (const bad of ["..%2Fx", "a%2F..%2F..%2Fx", "%2Fetc", "a%5Cb", "a%3Ab", ".workbench%2Fcursors", "%E0%A4%A"]) {
     assert.equal((await raw(port, { method: "POST", path: `/api/pages/${bad}`, headers: H() })).json?.error?.code, "bad_page_name", bad);
   }
   // Delete: to the trash; the last page stays.
   const del = await raw(port, { method: "DELETE", path: P("project-b/overview"), headers: H() });
   assert.equal(del.status, 200, del.text);
-  assert.ok(!fs.existsSync(path.join(env.OBEYA_DIR, "project-b")));
-  assert.equal(fs.readdirSync(path.join(env.OBEYA_DIR, ".obeya", ".trash")).length, 1);
+  assert.ok(!fs.existsSync(path.join(env.WORKBENCH_DIR, "project-b")));
+  assert.equal(fs.readdirSync(path.join(env.WORKBENCH_DIR, ".workbench", ".trash")).length, 1);
   assert.equal((await raw(port, { method: "DELETE", path: P("project-b/overview"), headers: H() })).json.error.code, "unknown_page");
   const last = await raw(port, { method: "DELETE", path: P("Café Ideen"), headers: H() });
   assert.deepEqual([last.status, last.json.error.code], [409, "last_page"]);
   // A tab that missed the delete can't sync the page back into existence.
   const late = await raw(port, { method: "POST", path: `${P("project-b/overview")}/sync`, headers: H(), body: { elements: [rect("r")], tab: "t" } });
   assert.deepEqual([late.status, late.json.error.code], [409, "page_gone"]);
-  assert.ok(!fs.existsSync(path.join(env.OBEYA_DIR, "project-b")));
+  assert.ok(!fs.existsSync(path.join(env.WORKBENCH_DIR, "project-b")));
   // Other capitals than an existing page: refused, not a second copy of the file.
   assert.equal((await raw(port, { path: P("café ideen"), headers: H() })).json.error.code, "page_exists");
   // Band names are decoded once.
@@ -355,7 +355,7 @@ test("images: the server checks files and fileIds before asking a tab; the CLI c
   const orphan = await P({ skeleton: [{ type: "image", id: "i", fileId: "nope" }] });
   assert.match(orphan.json.error.message, /without a file: i/);
   // The CLI refuses a bad src before starting a server or opening a tab.
-  const other = { ...env, OBEYA_PORT: String(port + 1) };
+  const other = { ...env, WORKBENCH_PORT: String(port + 1) };
   fs.writeFileSync(path.join(dir, "patch.json"), JSON.stringify({ skeleton: [{ type: "image", id: "i", src: "missing.png" }] }));
   const r = await run(["patch", "p", "--file", path.join(dir, "patch.json"), "--no-open"], { env: other, cwd: dir });
   assert.equal(JSON.parse(r.stdout).error.code, "invalid_image");
@@ -442,7 +442,7 @@ const until = async (ok, what) => {
 
 // The bug: a browser holds at most 6 connections to one host and each tab's
 // stream holds one, so with 6 tabs open every save and every Done waited
-// forever (edits stopped reaching the server; `obeya wait` never answered).
+// forever (edits stopped reaching the server; `workbench wait` never answered).
 test("too many tabs: a tab that connects parks the one used least lately, so the browser keeps connections free", async () => {
   const { port } = await start();
   const info = async () => (await raw(port, { path: "/api/info" })).json;
@@ -475,7 +475,7 @@ test("too many tabs: a tab that connects parks the one used least lately, so the
 test("a live command right after starting the server waits for tabs from its last run to reconnect, rather than open another", async () => {
   const dir = tmpDir();
   const port = await freePort();
-  const env = { ...process.env, OBEYA_DIR: path.join(dir, "canvas"), OBEYA_PORT: String(port) };
+  const env = { ...process.env, WORKBENCH_DIR: path.join(dir, "canvas"), WORKBENCH_PORT: String(port) };
   servers.push(env);
   // A tab left open from the last run: it retries until the server is back, a moment after it starts.
   let tab = null, stop = false;
@@ -526,21 +526,21 @@ test("patch: a look's medium, pins checked by the server and placed by the tab, 
 
 test("docs: .md files are listed beside pages and served read-only; nothing outside the folder", async () => {
   const { port, env } = await start();
-  const dir = env.OBEYA_DIR;
+  const dir = env.WORKBENCH_DIR;
   fs.mkdirSync(path.join(dir, "v0.3"), { recursive: true });
   fs.writeFileSync(path.join(dir, "v0.3", "spec.md"), "# Spec\n\n## 3 Requirements\n");
   const list = (await raw(port, { path: "/api/pages" })).json;
   assert.deepEqual(list.docs.map((d) => d.name), ["v0.3/spec.md"]);
   const doc = await raw(port, { path: `/api/docs/${encodeURIComponent("v0.3/spec.md")}` });
   assert.equal(doc.json.text, "# Spec\n\n## 3 Requirements\n");
-  for (const bad of ["../secret.md", "v0.3/spec", ".obeya/x.md", "nope.md"]) {
+  for (const bad of ["../secret.md", "v0.3/spec", ".workbench/x.md", "nope.md"]) {
     assert.equal((await raw(port, { path: `/api/docs/${encodeURIComponent(bad)}` })).status, 404, bad);
   }
 });
 
 test("docs: rename and move a doc (links that name it are listed), delete one to the trash", async () => {
   const { port, env } = await start();
-  const dir = env.OBEYA_DIR;
+  const dir = env.WORKBENCH_DIR;
   fs.mkdirSync(path.join(dir, "notes"), { recursive: true });
   fs.writeFileSync(path.join(dir, "notes", "a.md"), "# A\n");
   fs.writeFileSync(path.join(dir, "notes", "b.md"), "# B\n");
@@ -556,13 +556,13 @@ test("docs: rename and move a doc (links that name it are listed), delete one to
   r = await raw(port, { method: "DELETE", path: `/api/pages/${encodeURIComponent("notes/b.md")}`, headers: H() });
   assert.equal(r.status, 200, r.text);
   assert.ok(!fs.existsSync(path.join(dir, "notes")), "the emptied folder is pruned");
-  const trashed = fs.readdirSync(path.join(dir, ".obeya", ".trash"), { recursive: true }).map(String);
+  const trashed = fs.readdirSync(path.join(dir, ".workbench", ".trash"), { recursive: true }).map(String);
   assert.ok(trashed.some((f) => f.endsWith(path.join("notes", "b.md"))), trashed.join(", "));
 });
 
 test("docs: the tab saves a doc only over the text it started from; 409 doc_changed carries the file's text", async () => {
   const { port, env } = await start();
-  const dir = env.OBEYA_DIR, file = path.join(dir, "notes.md");
+  const dir = env.WORKBENCH_DIR, file = path.join(dir, "notes.md");
   fs.writeFileSync(file, "# Notes\n\nfirst\n");
   const save = (body) => raw(port, { method: "POST", path: `/api/docs/${encodeURIComponent("notes.md")}`, headers: H(), body });
   let r = await save({ base: "# Notes\n\nfirst\n", text: "# Notes\n\nfirst\nsecond\n" });
@@ -575,7 +575,7 @@ test("docs: the tab saves a doc only over the text it started from; 409 doc_chan
   assert.equal(r.json.error.text, "# Notes\r\n\r\nthe agent's\r\n");
   assert.equal(fs.readFileSync(file, "utf8"), "# Notes\r\n\r\nthe agent's\r\n", "nothing written");
   assert.equal((await save({ base: "x" })).json.error.code, "invalid_json");
-  for (const bad of ["../out.md", "nope.md", ".obeya/x.md"]) {
+  for (const bad of ["../out.md", "nope.md", ".workbench/x.md"]) {
     r = await raw(port, { method: "POST", path: `/api/docs/${encodeURIComponent(bad)}`, headers: H(), body: { base: "", text: "x" } });
     assert.ok([400, 404].includes(r.status), `${bad}: ${r.status}`);
   }
@@ -584,7 +584,7 @@ test("docs: the tab saves a doc only over the text it started from; 409 doc_chan
 
 test("docs: New page with a .md name makes a doc titled by its name; a second time is page_exists", async () => {
   const { port, env } = await start();
-  const dir = env.OBEYA_DIR;
+  const dir = env.WORKBENCH_DIR;
   const make = (n) => raw(port, { method: "POST", path: `/api/pages/${encodeURIComponent(n)}`, headers: H(), body: {} });
   let r = await make("v0.3/release-notes.md");
   assert.equal(r.status, 201, r.text);

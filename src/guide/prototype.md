@@ -9,6 +9,6 @@ Frames act as artboards. Set an element's `link` to jump between them:
 
 Always write links relative like these, never with `http://127.0.0.1:<port>`: the port belongs to the pages folder and can change, and a relative link keeps working. For a clickable area over text or a group (a table row, a card), add a transparent rectangle with the `link`: while presenting, a click anywhere inside a linked element's box follows it.
 
-The person clicks **Present** (top right, or Shift+Alt+P) to show frames one at a time with a laser pointer: ← → or the ‹ › controls step through them in slide order, Esc stops. Slide order: a numeric prefix in the frame name (`01 Login`, `02 Home`), then `customData.order`, then position. Name frames with numeric prefixes when you build a flow. `obeya show <page> --frame <id>` points the person's view at a frame.
+The person clicks **Present** (top right, or Shift+Alt+P) to show frames one at a time with a laser pointer: ← → or the ‹ › controls step through them in slide order, Esc stops. Slide order: a numeric prefix in the frame name (`01 Login`, `02 Home`), then `customData.order`, then position. Name frames with numeric prefixes when you build a flow. `workbench show <page> --frame <id>` points the person's view at a frame.
 
 To share it as a file: `--skill export` (the HTML deck keeps the links as hotspots).

@@ -46,7 +46,7 @@ export function ExportDialog({ page, onClose }) {
   // The same export as a command, so an agent can repeat it.
   const cli = () => {
     const all = frames.length === picked.length && picked.every((x, i) => x.id === frames[i].id);
-    const a = ["obeya", "export", shellQuote(page), "--format", fmt];
+    const a = ["workbench", "export", shellQuote(page), "--format", fmt];
     if (image && usesFrames) a.push(...(picked.length === 1 ? ["--frame", picked[0].id] : ["--frames", ...(all ? [] : ["--order", picked.map((x) => x.id).join(",")])]));
     if (deck && !all) a.push("--order", picked.map((x) => x.id).join(","));
     if (deck && o.titleOn && o.title.trim()) a.push("--title", shellQuote(o.title.trim()));

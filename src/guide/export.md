@@ -1,10 +1,10 @@
 # Export: files for people who don't have the tool
 
 ```bash
-obeya export roadmap --format svg --frame f-login --out out/login.svg
-obeya export roadmap --format png --frames --out out/frames/          # 01-login.png, 02-…
-obeya export roadmap flows --format html --title "Checkout review" --out out/deck.html
-obeya export roadmap --format pdf --out out/deck.pdf
+workbench export roadmap --format svg --frame f-login --out out/login.svg
+workbench export roadmap --format png --frames --out out/frames/          # 01-login.png, 02-…
+workbench export roadmap flows --format html --title "Checkout review" --out out/deck.html
+workbench export roadmap --format pdf --out out/deck.pdf
 ```
 
 - `--out` is required. No open tab needed: the person's tab renders if one is connected, otherwise a headless Chrome, without disturbing anyone.

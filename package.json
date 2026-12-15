@@ -1,29 +1,18 @@
 {
-  "name": "obeya",
+  "name": "workbench",
   "private": true,
   "version": "0.4.0",
   "description": "A local-only shared Excalidraw canvas for a person and an AI agent, driven by a JSON CLI. Not an official Excalidraw project.",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/asbaker/obeya.git"
-  },
-  "homepage": "https://github.com/asbaker/obeya#readme",
-  "bugs": {
-    "url": "https://github.com/asbaker/obeya/issues"
-  },
   "type": "module",
   "bin": {
-    "obeya": "bin/obeya.mjs"
-  },
-  "obeya": {
-    "headline": "Wait on several frames at once, Cmd/Ctrl+click links into a new tab"
+    "workbench": "bin/workbench.mjs"
   },
   "engines": {
     "node": ">=22.20"
   },
   "scripts": {
-    "start": "node bin/obeya.mjs open",
+    "start": "node bin/workbench.mjs open",
     "test": "node --test test/*.test.mjs",
     "test:smoke": "node --test --test-timeout=180000 test/smoke.browser.mjs"
   },

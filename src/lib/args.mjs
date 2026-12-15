@@ -33,11 +33,11 @@ export function parseCli(argv, env = {}, cwd = process.cwd()) {
   const flags = parsed.values;
   const [command, ...rest] = parsed.positionals;
 
-  const portRaw = flags.port ?? env.OBEYA_PORT ?? String(DEFAULT_PORT);
+  const portRaw = flags.port ?? env.WORKBENCH_PORT ?? String(DEFAULT_PORT);
   const port = Number(portRaw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new UsageError("invalid_argument", `--port must be an integer from 1 to 65535, got "${portRaw}"`, command);
 
-  const idleRaw = flags["idle-timeout"] ?? env.OBEYA_IDLE_TIMEOUT ?? String(DEFAULT_IDLE_MINUTES);
+  const idleRaw = flags["idle-timeout"] ?? env.WORKBENCH_IDLE_TIMEOUT ?? String(DEFAULT_IDLE_MINUTES);
   const idleTimeout = Number(idleRaw);
   if (!/^\d+(\.\d+)?$/.test(idleRaw) || !Number.isFinite(idleTimeout)) {
     throw new UsageError("invalid_argument", `--idle-timeout must be a number of minutes (0 = never), got "${idleRaw}"`, command);
@@ -48,10 +48,10 @@ export function parseCli(argv, env = {}, cwd = process.cwd()) {
     positionals: rest,
     page: null,
     flags,
-    dir: path.resolve(cwd, flags.dir ?? env.OBEYA_DIR ?? DEFAULT_DIR),
+    dir: path.resolve(cwd, flags.dir ?? env.WORKBENCH_DIR ?? DEFAULT_DIR),
     port,
-    // Without --port / OBEYA_PORT the CLI picks the folder's own port (cli/ports.mjs).
-    portExplicit: flags.port !== undefined || env.OBEYA_PORT !== undefined,
+    // Without --port / WORKBENCH_PORT the CLI picks the folder's own port (cli/ports.mjs).
+    portExplicit: flags.port !== undefined || env.WORKBENCH_PORT !== undefined,
     idleTimeout,
     noOpen: Boolean(flags["no-open"]),
     help: Boolean(flags.help),
@@ -60,7 +60,7 @@ export function parseCli(argv, env = {}, cwd = process.cwd()) {
   };
   if (plan.skill) {
     // `--skill [topic]`: the guide's core, or one topic of it.
-    if (rest.length) throw new UsageError("invalid_argument", "--skill takes one topic: obeya --skill [<topic>|all]");
+    if (rest.length) throw new UsageError("invalid_argument", "--skill takes one topic: workbench --skill [<topic>|all]");
     plan.topic = command ?? null;
     return plan;
   }
@@ -131,7 +131,7 @@ export function parseCli(argv, env = {}, cwd = process.cwd()) {
   if (flags.scale !== undefined && !(Number(flags.scale) > 0 && Number(flags.scale) <= 8)) {
     throw new UsageError("invalid_argument", `--scale must be a number in (0, 8]`, name);
   }
-  plan.consumer = flags.consumer ?? env.OBEYA_CONSUMER ?? "default";
+  plan.consumer = flags.consumer ?? env.WORKBENCH_CONSUMER ?? "default";
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(plan.consumer)) {
     throw new UsageError("invalid_argument", `--consumer must be 1-64 letters, digits, . _ -`, name);
   }

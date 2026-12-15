@@ -9,7 +9,7 @@ import { focusFrame } from "./present.mjs";
 import { hideDoc, isDocName, showDoc } from "./doc.mjs";
 
 // Pages this browser opened lately, newest first (for the page picker).
-const RECENT_KEY = "obeya-recent";
+const RECENT_KEY = "workbench-recent";
 // Everything the picker lists, drawings then markdown docs, from /api/pages
 // (or its "pages" event): the one list the page button counts too.
 export const listedPages = ({ pages = [], docs = [] }) => [...pages, ...docs.map((d) => ({ ...d, doc: true }))];
@@ -93,7 +93,7 @@ async function loadPage(name, hold, how = "push") {
   else history.replaceState(null, "", u.pathname + u.search);
   reportUsed();
   if (!RENDERER) rememberPage(name);
-  setTitle(); // "obeya - <page>": obeya first, so narrow tabs still show it
+  setTitle(); // "Workbench - <page>": Workbench first, so narrow tabs still show it
   S.setUi((s) => ({ ...s, page: name }));
 }
 

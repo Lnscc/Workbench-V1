@@ -15,7 +15,7 @@ export function renderRoutes({ store, tabs, dir }) {
       return json(res, 200, { png: reply.png, width: reply.width, height: reply.height });
     }],
 
-    // Mermaid text → the converter's skeletons and files, made in a tab (obeya mermaid).
+    // Mermaid text → the converter's skeletons and files, made in a tab (workbench mermaid).
     ["POST", "/api/mermaid", async ({ req, res }) => {
       const body = await readJSON(req);
       if (typeof body.text !== "string" || !body.text.trim() || body.text.length > 50000) throw new ApiError(400, "invalid_argument", "mermaid text is 1-50000 characters");

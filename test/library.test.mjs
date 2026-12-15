@@ -14,7 +14,7 @@ const read = (f) => JSON.parse(fs.readFileSync(path.join(FIXTURE, f), "utf8"));
 let cat;
 before(async () => (cat = await startCatalogue()));
 after(() => cat.close());
-const envWith = (extra = {}) => ({ OBEYA_CACHE: tmpDir("xl-cache-"), OBEYA_CATALOGUE_URL: cat.url, ...extra });
+const envWith = (extra = {}) => ({ WORKBENCH_CACHE: tmpDir("xl-cache-"), WORKBENCH_CATALOGUE_URL: cat.url, ...extra });
 
 test("parse v2 and v1 libraries; item ids are name slugs, de-duplicated", () => {
   const v2 = parseLibrary({ type: "excalidrawlib", version: 2, libraryItems: [
@@ -87,11 +87,11 @@ test("contact sheets: 48 items per image, numbered files", () => {
 });
 
 test("cache dir: env override, XDG, then the OS default", () => {
-  assert.equal(cacheDir({ OBEYA_CACHE: "/c" }, "linux", "/h"), path.resolve("/c"));
-  assert.equal(cacheDir({ XDG_CACHE_HOME: "/x" }, "darwin", "/h"), path.join("/x", "obeya"));
-  assert.equal(cacheDir({}, "darwin", "/h"), path.join("/h", "Library", "Caches", "obeya"));
-  assert.equal(cacheDir({}, "linux", "/h"), path.join("/h", ".cache", "obeya"));
-  assert.equal(cacheDir({ LOCALAPPDATA: "L" }, "win32", "/h"), path.join("L", "obeya", "Cache"));
+  assert.equal(cacheDir({ WORKBENCH_CACHE: "/c" }, "linux", "/h"), path.resolve("/c"));
+  assert.equal(cacheDir({ XDG_CACHE_HOME: "/x" }, "darwin", "/h"), path.join("/x", "workbench"));
+  assert.equal(cacheDir({}, "darwin", "/h"), path.join("/h", "Library", "Caches", "workbench"));
+  assert.equal(cacheDir({}, "linux", "/h"), path.join("/h", ".cache", "workbench"));
+  assert.equal(cacheDir({ LOCALAPPDATA: "L" }, "win32", "/h"), path.join("L", "workbench", "Cache"));
 });
 
 test("only https, or http from this machine", () => {
@@ -110,17 +110,17 @@ test("catalogue: downloaded once a day, stale copy when offline, network_error w
   assert.equal(a.entries.length, 3);
   await catalogue(env);
   assert.equal(cat.hits.filter((h, i) => i >= first && h === "/libraries.json").length, 1, "cached for a day");
-  const offline = { ...env, OBEYA_CATALOGUE_URL: cat.url }; // same base…
+  const offline = { ...env, WORKBENCH_CATALOGUE_URL: cat.url }; // same base…
   const later = await catalogue(offline, { now: Date.now() + 2 * 24 * 3600 * 1000 });
   assert.equal(later.stale, false, "refreshed after a day");
 
-  const dead = envWith({ OBEYA_CATALOGUE_URL: "http://127.0.0.1:9" });
+  const dead = envWith({ WORKBENCH_CATALOGUE_URL: "http://127.0.0.1:9" });
   await assert.rejects(catalogue(dead), (e) => e.code === "network_error");
 });
 
 test("a stale catalogue is used when the refresh fails", async () => {
   const other = await startCatalogue();
-  const env = envWith({ OBEYA_CATALOGUE_URL: other.url });
+  const env = envWith({ WORKBENCH_CATALOGUE_URL: other.url });
   await catalogue(env);
   await other.close();
   const r = await catalogue(env, { now: Date.now() + 2 * 24 * 3600 * 1000 });
@@ -179,7 +179,7 @@ test("add from a local file records only its name; from a URL; clashes need --as
 });
 
 test("cli: search, show (downloads), list, add, remove; nothing starts a server", async () => {
-  const env = { ...process.env, ...envWith(), OBEYA_DIR: path.join(tmpDir(), "canvas"), OBEYA_PORT: "1" };
+  const env = { ...process.env, ...envWith(), WORKBENCH_DIR: path.join(tmpDir(), "canvas"), WORKBENCH_PORT: "1" };
   const j = async (...a) => JSON.parse((await run(a, { env })).stdout);
   const s = await j("library", "search", "architecture");
   assert.ok(s.result, "an envelope with result");
@@ -193,5 +193,5 @@ test("cli: search, show (downloads), list, add, remove; nothing starts a server"
   const removed = await run(["library", "remove", "shapes.acme"], { env });
   assert.deepEqual([removed.code, removed.stdout], [0, ""], "nothing to report");
   assert.equal((await j("library", "insert", "shapes.acme/nothing", "board", "--at", "0,0", "--no-open")).error.code, "unknown_library_item");
-  assert.ok(!fs.existsSync(env.OBEYA_DIR), "no server or pages dir");
+  assert.ok(!fs.existsSync(env.WORKBENCH_DIR), "no server or pages dir");
 });

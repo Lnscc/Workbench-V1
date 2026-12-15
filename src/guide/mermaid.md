@@ -1,11 +1,11 @@
 # Diagrams from Mermaid
 
-For flowcharts, sequence, class, state and ER diagrams, gantt, quadrant charts and timelines, write Mermaid and let obeya draw it: a few hundred bytes of Mermaid instead of a skeleton several times its size, laid out for you. The result is ordinary Excalidraw elements the person can edit. Other Mermaid types (pie, journey, …) arrive as one image.
+For flowcharts, sequence, class, state and ER diagrams, gantt, quadrant charts and timelines, write Mermaid and let workbench draw it: a few hundred bytes of Mermaid instead of a skeleton several times its size, laid out for you. The result is ordinary Excalidraw elements the person can edit. Other Mermaid types (pie, journey, …) arrive as one image.
 
 ```bash
-obeya mermaid roadmap --file flow.mmd --id login              # below what's on the page
-obeya mermaid roadmap --file flow.mmd --id login --frame f-auth  # inside a frame
-obeya mermaid roadmap --file - --id login --at 120,560 <<'MMD'
+workbench mermaid roadmap --file flow.mmd --id login              # below what's on the page
+workbench mermaid roadmap --file flow.mmd --id login --frame f-auth  # inside a frame
+workbench mermaid roadmap --file - --id login --at 120,560 <<'MMD'
 flowchart LR
   A[Sign in] -->|SSO| B(Identity provider)
   B --> C{Allowed?}

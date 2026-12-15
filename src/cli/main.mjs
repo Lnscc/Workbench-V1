@@ -22,7 +22,6 @@ import { resolveImages } from "./images.mjs";
 import { officialRender, withRenderer } from "./render.mjs";
 import { runExport } from "./export.mjs";
 import { lib, notifyLibraries, runLibrary } from "./library.mjs";
-import { guideNotice, pendingUpdate } from "../lib/update.mjs";
 
 export { CliError };
 
@@ -42,7 +41,7 @@ export async function run(argv, ctx = {}) {
   const io = { out: [], err: [] };
   // Notices stream as they happen when the caller wants them (the bin does).
   const errLine = ctx.onStderr ?? ((line) => io.err.push(line));
-  const note = (msg) => errLine(`obeya: ${msg}`);
+  const note = (msg) => errLine(`workbench: ${msg}`);
   const done = (code) => ({ stdout: io.out.join("\n"), stderr: io.err.join("\n"), code });
 
   let plan;
@@ -51,19 +50,16 @@ export async function run(argv, ctx = {}) {
   } catch (err) {
     if (!(err instanceof UsageError)) throw err;
     // The usage once, in the envelope: agents read stderr too.
-    io.out.push(JSON.stringify({ error: errorBody(err.code, err.message, err.command ? { usage: `obeya ${lookup(err.command).usage}` } : {}) }));
+    io.out.push(JSON.stringify({ error: errorBody(err.code, err.message, err.command ? { usage: `workbench ${lookup(err.command).usage}` } : {}) }));
     return done(1);
   }
 
   if (plan.skill) {
-    let text = guide(plan.topic);
+    const text = guide(plan.topic);
     if (text === null) {
       io.out.push(JSON.stringify({ error: errorBody("unknown_topic", `no topic "${plan.topic}"`, { topics: guide.topics() }) }));
       return done(1);
     }
-    // A newer obeya is out: two lines under the core's title, so the agent can tell the person.
-    const news = !plan.topic || plan.topic === "all" ? pendingUpdate(VERSION, env) : null;
-    if (news) text = text.replace(/^# obeya\n/m, (t) => `${t}\n${guideNotice(VERSION, news)}\n`);
     io.out.push(text);
     return done(0);
   }
@@ -119,7 +115,7 @@ function readPatch(file, cwd, stdin) {
 
 async function execute(plan, { env, cwd, note, stdin, print }) {
   const { name: cmd, page, flags } = plan;
-  // The folder's own port, unless --port / OBEYA_PORT says. status and stop
+  // The folder's own port, unless --port / WORKBENCH_PORT says. status and stop
   // only look; library commands other than insert need no server.
   const needsNoServer = cmd.startsWith("library ") && cmd !== "library insert";
   try {
@@ -162,13 +158,10 @@ async function execute(plan, { env, cwd, note, stdin, print }) {
     }
     case "status": {
       const i = await client.info();
-      // update only when a newer obeya is out: {to, headline}.
-      const u = pendingUpdate(VERSION, env);
-      const update = u ? { update: u } : {};
-      if (i?.foreign) return { running: false, url: client.base, portInUse: true, ...update };
-      if (!i) return { running: false, url: client.base, ...update };
+      if (i?.foreign) return { running: false, url: client.base, portInUse: true };
+      if (!i) return { running: false, url: client.base };
       // sameDir only when false: another folder's server answered on this port.
-      return { running: true, url: client.base, browsers: i.browsers, ...(sameDir(i.dir, plan.dir) ? {} : { sameDir: false }), ...update };
+      return { running: true, url: client.base, browsers: i.browsers, ...(sameDir(i.dir, plan.dir) ? {} : { sameDir: false }) };
     }
     case "stop": {
       const i = await client.info();

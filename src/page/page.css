@@ -8,8 +8,7 @@ html, body, #root { margin: 0; height: 100%; font-family: system-ui, sans-serif;
 /* Excalidraw puts renderTopLeftUI before its ☰ button; the pill belongs after it. */
 .excalidraw-ui-top-left > .xl-pill { order: 1; }
 .xl-pill b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-/* The logo mark (src/page/logo.svg, exported from docs/brand/logo.excalidraw): a
-   solid tile, the same in both themes. */
+/* The logo mark stays the same in both themes. */
 .xl-mark { width: 18px; height: 18px; flex: none; }
 .xl-pill:hover, .xl-present:hover { background: var(--button-hover-bg, #f1f0ff); }
 .xl-muted { color: #868e96; }
@@ -117,7 +116,7 @@ a.xl-row { color: inherit; text-decoration: none; }
 #notice { display: none; position: fixed; inset: 0; background: rgba(255,255,255,.92); z-index: 10; align-items: center; justify-content: center; text-align: center; font-size: 15px; }
 #notice.on { display: flex; }
 #notice code { background: #eee; padding: 2px 6px; border-radius: 4px; }
-/* About obeya */
+/* About Workbench */
 .xl-about { width: min(500px, 92vw); }
 .xl-lockup { display: block; width: 220px; margin: 28px auto 6px; }
 .xl-tagline { margin: 0 0 14px; text-align: center; color: var(--xm-soft); }
@@ -126,25 +125,6 @@ a.xl-row { color: inherit; text-decoration: none; }
 .xl-about dd { margin: 0; overflow-wrap: anywhere; }
 .xl-about code { font: 12px ui-monospace, Menlo, monospace; background: var(--xm-rule); padding: 1px 5px; border-radius: 4px; }
 .xl-about footer { align-items: center; }
-/* A newer obeya is out: the news box in About, a chip on its menu item, a dot on ☰. */
-.xl-news { margin: 0 28px 16px; padding: 14px 18px 16px; border-radius: 10px; background: var(--xm-hl); }
-.xl-news-top { display: flex; justify-content: space-between; align-items: baseline; }
-.xl-news-eyebrow { font: 11px ui-monospace, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--xm-accent); }
-.xl-news-link { font-size: 12px; font-weight: 600; color: var(--xm-accent); text-decoration: none; }
-.xl-news-link:hover { text-decoration: underline; }
-.xl-news h3 { margin: 4px 0 2px; font-size: 18px; }
-.xl-news-head { margin: 0 0 10px; }
-.xl-news-how { margin: 0 0 6px; font-size: 12px; color: var(--xm-soft); }
-.xl-news-cmd { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--xm-line); border-radius: 8px; background: var(--xm-field); }
-.xl-about .xl-news-cmd code { flex: 1; min-width: 0; font: 11px ui-monospace, Menlo, monospace; white-space: nowrap; overflow-x: auto; background: none; padding: 0; }
-.xl-news-cmd button { flex: none; border: 1px solid var(--xm-line); background: var(--xm-bg); color: var(--xm-fg); border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
-.xl-about-item { display: inline-flex; align-items: center; gap: 8px; }
-.xl-news-chip { padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: #f1f0ff; color: #6965db; }
-.excalidraw.theme--dark .xl-news-chip { background: #2b2a4a; color: #a8a5ff; }
-body.xl-has-news .main-menu-trigger { position: relative; overflow: visible; }
-body.xl-has-news .main-menu-trigger::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%;
-  background: #6965db; box-shadow: 0 0 0 2px var(--island-bg-color, #fff); }
-body.xl-has-news .excalidraw.theme--dark .main-menu-trigger::after { background: #a8a5ff; }
 /* The lockup is an image with a dark wordmark: on a dark modal, the filter Excalidraw puts on a dark canvas. */
 body:has(.excalidraw.theme--dark) .xl-lockup { filter: invert(93%) hue-rotate(180deg); }
 
@@ -171,7 +151,7 @@ body:has(.excalidraw.theme--dark) .xl-lockup { filter: invert(93%) hue-rotate(18
 .xl-row.indent { padding-left: 26px; }
 .xl-in { margin-left: 10px; font-size: 12px; color: var(--xm-muted); }
 
-/* An agent waiting for the person (obeya wait): the ask under the toolbar, the frame outlined.
+/* An agent waiting for the person (workbench wait): the ask under the toolbar, the frame outlined.
    z-index 3: over the canvas, under Excalidraw's UI layer (.layer-ui__wrapper, z 4), so the toolbar's menus open over it.
    Excalidraw's hint line sits in the same spot, so it's hidden while the banner shows (the banner covered it before). */
 .xl-waits { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; flex-direction: column; gap: 8px; width: min(640px, calc(100vw - 32px)); pointer-events: none; }

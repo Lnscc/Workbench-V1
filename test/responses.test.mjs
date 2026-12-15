@@ -29,7 +29,7 @@ before(async () => {
       el("c", "rectangle", 43, 160, 200, 100, { frameId: "f1" }),
     ],
   }));
-  env = { ...process.env, OBEYA_DIR: pages, OBEYA_PORT: String(await freePort()), OBEYA_CACHE: tmpDir("xl-cache-"), OBEYA_CATALOGUE_URL: cat.url };
+  env = { ...process.env, WORKBENCH_DIR: pages, WORKBENCH_PORT: String(await freePort()), WORKBENCH_CACHE: tmpDir("xl-cache-"), WORKBENCH_CATALOGUE_URL: cat.url };
 });
 after(async () => {
   await run(["stop"], { env });
@@ -55,10 +55,9 @@ async function check(argv, { code = 0, keys, budget, stderr = "" }) {
 }
 
 test("server commands: only what the agent acts on", async () => {
-  // update (only when a newer obeya is out; sized in update.test.mjs).
-  await check(["status"], { keys: ["running", "url", "portInUse", "update"], budget: 70 });
+  await check(["status"], { keys: ["running", "url", "portInUse"], budget: 70 });
   await check(["serve"], { keys: ["url", "browsers"], budget: 60 });
-  await check(["status"], { keys: ["running", "url", "browsers", "sameDir", "update"], budget: 80 });
+  await check(["status"], { keys: ["running", "url", "browsers", "sameDir"], budget: 80 });
   await check(["open", "--no-open"], { keys: ["url", "opened", "switched"], budget: 80 });
 });
 

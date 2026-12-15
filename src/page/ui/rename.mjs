@@ -53,8 +53,8 @@ export function RenameDialog({ current, names, onClose }) {
       h("header", null, h("h2", null, confirming ? `Delete ${current}?` : "Rename or move")),
       confirming
         ? h("div", { className: "xl-fields", "data-testid": "delete-confirm" },
-          doc ? h("p", null, "The doc moves to ", h("code", null, ".obeya/.trash/"), " in the pages folder; nothing is erased.")
-            : h("p", null, "The page, its change log and bands move to ", h("code", null, ".obeya/.trash/"), " in the pages folder; nothing is erased."),
+          doc ? h("p", null, "The doc moves to ", h("code", null, ".workbench/.trash/"), " in the pages folder; nothing is erased.")
+            : h("p", null, "The page, its change log and bands move to ", h("code", null, ".workbench/.trash/"), " in the pages folder; nothing is erased."),
           confirming.links ? h("p", null, `${plural(confirming.links, "link")} on other pages point at it and will stop working.`) : null)
         : h("div", { className: "xl-fields" },
           h("label", { className: "xl-field" }, h("span", null, "Name"),

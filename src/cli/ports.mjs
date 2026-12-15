@@ -1,4 +1,4 @@
-// Which port a pages folder's server uses: --port / OBEYA_PORT if
+// Which port a pages folder's server uses: --port / WORKBENCH_PORT if
 // given; else the port this folder had before; else the first free one from
 // 4747 that no other folder has. Remembered per folder in the per-user cache
 // (ports.json), never in the project, so links and open tabs keep working.
@@ -38,12 +38,12 @@ function canListen(port) {
   });
 }
 
-/** What answers on the port: an obeya server's info, {foreign: true}, or null (nothing). */
+/** What answers on the port: a Workbench server's info, {foreign: true}, or null (nothing). */
 async function whoIs(port) {
   try {
     const res = await fetch(`http://127.0.0.1:${port}/api/info`, { signal: AbortSignal.timeout(1000) });
     const body = await res.json().catch(() => null);
-    return res.ok && body?.app === "obeya" ? body : { foreign: true };
+    return res.ok && body?.app === "workbench" ? body : { foreign: true };
   } catch {
     return (await canListen(port)) ? null : { foreign: true }; // something that isn't HTTP
   }

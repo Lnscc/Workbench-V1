@@ -4,11 +4,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { mergeElements } from "./merge.mjs";
-import { bandsFile, changesFile, cursorsFile, ensureSidecar, trashDir, writeAtomic } from "./paths.mjs";
+import { bandsFile, changesFile, cursorsFile, ensureSidecar, sidecarDir, trashDir, writeAtomic } from "./paths.mjs";
 import { caseClash, normalizePageName, validPageName } from "./names.mjs";
 
 const EXT = ".excalidraw";
-// Folders never looked into: hidden ones (.obeya, .git) and node_modules.
+// Folders never looked into: hidden ones (.workbench, .git) and node_modules.
 const skipFolder = (name) => name.startsWith(".") || name === "node_modules";
 
 /**
@@ -48,7 +48,7 @@ const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return f
 const emptyScene = () => ({
   type: "excalidraw",
   version: 2,
-  source: "obeya",
+  source: "workbench",
   elements: [],
   appState: { viewBackgroundColor: "#ffffff" },
   files: {},
@@ -377,7 +377,7 @@ export class PageStore {
     writeAtomic(this.dir, path.join(this.dir, name), `# ${title}\n\n`);
   }
 
-  /** Delete a markdown doc: it moves to .obeya/.trash/<time>/, nothing is erased. */
+  /** Delete a markdown doc: it moves to .workbench/.trash/<time>/, nothing is erased. */
   deleteDoc(name) {
     if (!this.docExists(name)) throw pageError("unknown_page", `no doc "${name}"`);
     const to = path.join(trashDir(this.dir), this.now().replace(/[:.]/g, "-"), name);
@@ -388,7 +388,7 @@ export class PageStore {
   }
 
   /**
-   * Delete a page: its file, change log and bands move to .obeya/.trash/<time>/
+   * Delete a page: its file, change log and bands move to .workbench/.trash/<time>/
    * (nothing is erased); its read cursors are dropped. The only page can't be
    * deleted. Throws {code} unknown_page / last_page. Returns the trash folder.
    */
@@ -442,7 +442,7 @@ export class PageStore {
 
   #pruneFolders(name) {
     const parts = name.split("/").slice(0, -1);
-    for (const root of [this.dir, path.join(this.dir, ".obeya")]) {
+    for (const root of [this.dir, sidecarDir(this.dir)]) {
       for (let i = parts.length; i > 0; i--) {
         try {
           fs.rmdirSync(path.join(root, ...parts.slice(0, i))); // only if empty

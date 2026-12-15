@@ -1,8 +1,8 @@
 # Patches
 
 ```bash
-obeya patch roadmap --file patch.json
-obeya patch roadmap --file - <<'JSON'
+workbench patch roadmap --file patch.json
+workbench patch roadmap --file - <<'JSON'
 {"skeleton": [ … ], "elements": [ … ], "delete": ["id"], "toBack": ["id"], "toFront": ["id"], "layout": [ … ]}
 JSON
 ```
@@ -11,7 +11,7 @@ JSON
 - `elements`: partial edits merged onto existing elements by `id`: `x`, `y`, `backgroundColor`, `strokeColor`, `link`, `customData`, `name`. New elements need `skeleton`. A `link` to a page or element is relative: `?page=<page>&element=<id>`, never `http://127.0.0.1:<port>/…` (the port can change).
 - `delete`: ids; deleting a container deletes its label.
 - `toBack` / `toFront`: new elements land on top, so send backgrounds, bands and guide lines to the back.
-- The response is `{rev, created, changed, warnings, fixes}` (`createdPage: true` when it made the page); `created` and `changed` are counts (labels and the editor's layout included); `fixes` says how to fix each warning's rule. To see exactly what the editor did: `obeya changes <page> --source agent --since <rev before the patch>`.
+- The response is `{rev, created, changed, warnings, fixes}` (`createdPage: true` when it made the page); `created` and `changed` are counts (labels and the editor's layout included); `fixes` says how to fix each warning's rule. To see exactly what the editor did: `workbench changes <page> --source agent --since <rev before the patch>`.
 
 Sticky notes in a frame, a labelled box, and an arrow bound to both:
 
@@ -37,7 +37,7 @@ Keys are element types, `label` (labels) and `*` (everything). An element's own 
 
 Fonts by name in `fontFamily`: `Excalifont` (hand-drawn), `Nunito`, `Lilita One`, `Comic Shanns`, `Helvetica`, `Cascadia` (code), `Inter`, `Inter Bold`, `Source Serif`, `Barlow Condensed`, `Caveat` (neat handwriting).
 
-**A look's medium:** `obeya patch <page> --style sketch|clean|hifi` fills in strokes and fonts under your `defaults` (sketch: rough, Excalifont; clean: crisp, Helvetica; hifi: nothing). Colours stay yours (`--skill design`).
+**A look's medium:** `workbench patch <page> --style sketch|clean|hifi` fills in strokes and fonts under your `defaults` (sketch: rough, Excalifont; clean: crisp, Helvetica; hifi: nothing). Colours stay yours (`--skill design`).
 
 Arrows and lines: give `points` relative to `x`/`y` (`"points": [[0, 0], [0, 60]]` goes straight down 60), with `width`/`height` matching; bind arrows with `start`/`end` instead when they join shapes. A label is its own text element: to recolour or resize one, edit it by its id (`get` shows it as the shape's label).
 
@@ -55,7 +55,7 @@ Let the tool do the arithmetic: don't compute coordinates by hand. A guessed pos
 
 ## Numbered pins
 
-Review notes on a drawing, without coordinates: obeya numbers them, puts each pin on its element's top-right corner (where the patch's moves leave it) and lays the notes out beside the elements (`"notes": "below"` for rows underneath).
+Review notes on a drawing, without coordinates: workbench numbers them, puts each pin on its element's top-right corner (where the patch's moves leave it) and lays the notes out beside the elements (`"notes": "below"` for rows underneath).
 
 ```json
 {"pins": {"id": "review", "items": [{"on": "card-3", "note": "Too small to read"}, {"on": "n-api", "note": "Who owns this?"}]}}
@@ -82,7 +82,7 @@ Optional `color` (default pink) and `size` (the notes' text size; match the fram
 More than ~10 elements, or anything repeated (rows, tables, steps): write a short script that prints the patch, and pipe it in. It's 20–70% shorter than the JSON it prints, and you can edit and re-run it.
 
 ```js
-// page.mjs: node page.mjs | obeya patch <page> --file -
+// page.mjs: node page.mjs | workbench patch <page> --file -
 const S = [];
 const box = (id, x, y, text) => S.push({ type: "rectangle", id, x, y, width: 250, height: 110, label: { text } });
 ["Start", "Build", "Ship"].forEach((t, i) => box(`s${i}`, 0, 0, t));

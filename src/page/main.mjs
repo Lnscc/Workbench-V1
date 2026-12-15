@@ -60,8 +60,7 @@ document.addEventListener("keydown", (ev) => {
 
 // The theme the person picked (light or dark) outlives a refresh: this browser
 // remembers it. The export renderer always starts light.
-const THEME_KEY = "obeya.theme";
-const NEWS_SEEN_KEY = "obeya.updateSeen"; // the newest version whose news the person has seen in About
+const THEME_KEY = "workbench.theme";
 const savedTheme = () => (!RENDERER && localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
 let themeNow = savedTheme();
 
@@ -87,7 +86,7 @@ const welcome = (page) =>
     h(WelcomeScreen.Center, null,
       h(WelcomeScreen.Center.Logo, null,
         h("span", { className: "xl-welcome-logo", "data-testid": "welcome" },
-          h("img", { src: "/page/logo.svg", alt: "", "aria-hidden": true }), "obeya")),
+          h("img", { src: "/page/logo.svg", alt: "", "aria-hidden": true }), "Workbench")),
       h(WelcomeScreen.Center.Heading, null,
         h("span", null, h("b", null, page ?? "This page"), " is empty. Draw here, or ask your agent:"),
         h("span", { className: "xl-welcome-ask", "data-testid": "welcome-ask" }, `"sketch our signup flow on ${page ?? "this page"}"`)),
@@ -113,31 +112,20 @@ function Pill({ page, n, waiting, isMobile }) {
     folder ? h("span", { className: "xl-muted", "data-testid": "pill-folder" }, `${folder.split("/").join(" / ")} / `) : null,
     h("b", { ref: nameRef, "data-testid": "pill-name" }, page ? baseName(page) : "…"),
     isMobile ? null : h("span", { className: "xl-muted" }, `· ${n} page${n === 1 ? "" : "s"}`),
-    // Pages an agent waits on (obeya wait): counted here, marked in the picker; nothing louder, so the person keeps their focus.
+    // Pages an agent waits on (workbench wait): counted here, marked in the picker; nothing louder, so the person keeps their focus.
     waiting ? h("span", { className: "xl-pill-waiting", "data-testid": "pill-waiting", title: "Your agent is waiting for you: open the page list" }, `(${waiting} waiting)`) : null,
     h("span", { className: "xl-muted", "aria-hidden": true }, "▾"));
 }
 
 function App() {
-  const [ui, set] = React.useState({ pages: [], docs: [], skipped: [], page: null, present: false, presentPos: null, hasFrames: false, waits: [], update: null });
+  const [ui, set] = React.useState({ pages: [], docs: [], skipped: [], page: null, present: false, presentPos: null, hasFrames: false, waits: [] });
   const [dialog, setDialog] = React.useState(dialogs.state);
   React.useEffect(() => dialogs.subscribe(setDialog), []);
-  // A newer obeya is out: a dot on ☰ and a chip on About obeya until About is
-  // opened for that version (this browser remembers it).
-  const [seen, setSeen] = React.useState(() => localStorage.getItem(NEWS_SEEN_KEY));
-  const news = !RENDERER && ui.update?.to && seen !== ui.update.to ? ui.update : null;
-  React.useEffect(() => { document.body.classList.toggle("xl-has-news", Boolean(news)); }, [news]);
-  React.useEffect(() => {
-    if (dialog !== "about" || !ui.update?.to || seen === ui.update.to) return;
-    localStorage.setItem(NEWS_SEEN_KEY, ui.update.to);
-    setSeen(ui.update.to);
-  }, [dialog, ui.update?.to]);
-  const aboutItem = h(MainMenu.Item, { onSelect: S.openAbout, icon: h("img", { className: "xl-menu-mark", src: "/page/logo.svg", alt: "" }), "data-testid": "menu-about" },
-    h("span", { className: "xl-about-item" }, "About obeya", news ? h("span", { className: "xl-news-chip", "data-testid": "menu-news" }, "New version") : null));
   S.setUi = set;
   S.openPicker = () => openDialog("PICKER");
   S.openExport = () => S.currentPage && openDialog("EXPORT");
   S.openAbout = () => openDialog("ABOUT");
+  const aboutItem = h(MainMenu.Item, { onSelect: S.openAbout, icon: h("img", { className: "xl-menu-mark", src: "/page/logo.svg", alt: "" }), "data-testid": "menu-about" }, "About Workbench");
   // New page, starting in `folder` (the picker's + page here), else the page's own folder.
   const newPage = (S.newPage = (folder) => { set((s) => ({ ...s, newIn: folder ?? null })); openDialog("NEW"); });
 
@@ -186,7 +174,7 @@ function App() {
         // On a markdown doc the menu is the doc's: new, open, rename, about.
         ui.page?.endsWith(".md")
           ? h(MainMenu, null,
-            h(MainMenu.Group, { title: "obeya" },
+            h(MainMenu.Group, { title: "Workbench" },
               h(MainMenu.Item, { onSelect: () => newPage(), "data-testid": "menu-new-page" }, "New page…"),
               h(MainMenu.Item, { onSelect: S.openPicker, shortcut: KEY_PAGES, "data-testid": "menu-pages" }, "Open page…"),
               h(MainMenu.Item, { onSelect: () => openDialog("RENAME"), "data-testid": "menu-rename" }, "Rename or move this doc…"),
@@ -194,7 +182,7 @@ function App() {
             h(MainMenu.Separator),
             aboutItem)
           : h(MainMenu, null,
-            h(MainMenu.Group, { title: "obeya" },
+            h(MainMenu.Group, { title: "Workbench" },
               h(MainMenu.Item, { onSelect: () => newPage(), "data-testid": "menu-new-page" }, "New page…"),
               h(MainMenu.Item, { onSelect: S.openPicker, shortcut: KEY_PAGES, "data-testid": "menu-pages" }, "Open page…"),
               h(MainMenu.Item, { onSelect: () => openDialog("RENAME"), "data-testid": "menu-rename" }, "Rename or move this page…"),
@@ -217,7 +205,7 @@ function App() {
     dialog === "new" ? h(NewPageDialog, { names: ui.pages.map((p) => p.name), folder: ui.newIn ?? folderOf(ui.page ?? ""), onClose: closeDialog }) : null,
     dialog === "rename" ? h(RenameDialog, { current: ui.page, names: ui.pages.map((p) => p.name), onClose: closeDialog }) : null,
     dialog === "export" ? h(ExportDialog, { page: ui.page, onClose: closeDialog }) : null,
-    dialog === "about" ? h(AboutDialog, { update: ui.update, onClose: closeDialog }) : null);
+    dialog === "about" ? h(AboutDialog, { onClose: closeDialog }) : null);
 }
 
 registerFonts(); // before Excalidraw mounts: its font menu reads the list once

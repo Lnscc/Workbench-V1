@@ -8,12 +8,12 @@ import path from "node:path";
 import { resolvePort, portsFile } from "../src/cli/ports.mjs";
 import { freePort, tmpDir } from "./helpers/env.mjs";
 
-const listen = (port, handler = (req, res) => res.end("not obeya")) =>
+const listen = (port, handler = (req, res) => res.end("not workbench")) =>
   new Promise((resolve) => { const s = http.createServer(handler); s.listen(port, "127.0.0.1", () => resolve(s)); });
 const close = (s) => new Promise((r) => s.close(r));
 
 test("ports: a folder takes the first free port, keeps it, and another folder gets another", async () => {
-  const env = { OBEYA_CACHE: tmpDir() };
+  const env = { WORKBENCH_CACHE: tmpDir() };
   const base = await freePort();
   const a = tmpDir(), b = tmpDir();
   const pa = await resolvePort({ dir: a }, env, { base });
@@ -28,7 +28,7 @@ test("ports: a folder takes the first free port, keeps it, and another folder ge
 });
 
 test("ports: something else on the remembered port moves the folder; explicit ports win; status only looks", async () => {
-  const env = { OBEYA_CACHE: tmpDir() };
+  const env = { WORKBENCH_CACHE: tmpDir() };
   const base = await freePort();
   const a = tmpDir();
   assert.equal(await resolvePort({ dir: a }, env, { base }), base);
@@ -46,12 +46,12 @@ test("ports: something else on the remembered port moves the folder; explicit po
   assert.equal(JSON.parse(fs.readFileSync(portsFile(env), "utf8"))[c], undefined, "status and stop don't remember");
 });
 
-test("ports: an obeya server already serving the folder is found on its port; folders that are gone are forgotten", async () => {
-  const env = { OBEYA_CACHE: tmpDir() };
+test("ports: a Workbench server already serving the folder is found on its port; folders that are gone are forgotten", async () => {
+  const env = { WORKBENCH_CACHE: tmpDir() };
   const base = await freePort();
   const a = tmpDir();
-  // An obeya server for this folder already on the base port, not yet remembered.
-  const srv = await listen(base, (req, res) => res.end(JSON.stringify({ app: "obeya", dir: a })));
+  // A Workbench server for this folder already on the base port, not yet remembered.
+  const srv = await listen(base, (req, res) => res.end(JSON.stringify({ app: "workbench", dir: a })));
   try {
     assert.equal(await resolvePort({ dir: a }, env, { base }), base);
   } finally {

@@ -22,13 +22,13 @@ export function sameDir(a, b) {
 }
 
 /** Sidecar directory for state that isn't Excalidraw data. Git-ignores itself. */
-export const SIDECAR = ".obeya";
+export const SIDECAR = ".workbench";
 export const sidecarDir = (dir) => path.join(dir, SIDECAR);
-/** The sidecar's name before the project was called obeya. */
+/** The sidecar's name before the project was called workbench. */
 export const LEGACY_SIDECAR = ".excalidraw-local";
 
 /**
- * Move a sidecar from before the rename (`.excalidraw-local/`) to `.obeya/`, so
+ * Move a sidecar from before the rename (`.excalidraw-local/`) to `.workbench/`, so
  * change logs, read cursors and bands carry over. Leaves both alone if both
  * exist. Returns true if it moved one.
  */
@@ -40,7 +40,7 @@ export function migrateSidecar(dir) {
   if (fs.existsSync(ignore)) fs.writeFileSync(ignore, IGNORE_FILE);
   return true;
 }
-const IGNORE_FILE = "# obeya runtime state; never commit\n*\n";
+const IGNORE_FILE = "# workbench runtime state; never commit\n*\n";
 /** Where versions before 0.1 kept a session token; the server deletes it on start. */
 export const legacyTokenFile = (dir, port) => path.join(sidecarDir(dir), `server-${port}.json`);
 export const logFile = (dir) => path.join(sidecarDir(dir), "server.log");

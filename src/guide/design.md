@@ -4,7 +4,7 @@ Read once per drawing session; `sketch`, `clean` and `hifi` say how far to take 
 
 ## Find the look first
 
-1. **The page's look**, when the page is consistent: read a frame that's already there (`obeya get <page> --frame <id>`) and match its background, type, colours, corner radius and stroke. A new frame on a page belongs to the page.
+1. **The page's look**, when the page is consistent: read a frame that's already there (`workbench get <page> --frame <id>`) and match its background, type, colours, corner radius and stroke. A new frame on a page belongs to the page.
 2. **The person's look**: their instructions or your memory of them (a brand at work, fonts they like or hate).
 3. **Otherwise set one**, on purpose: a small sample first (a title, a card, a chart), check it with one `shot`, then draw whole frames.
 
@@ -30,7 +30,7 @@ Text size follows the frame's width, because the canvas shows a frame scaled to 
 | 1600–2400 (board) | 22–26 | 28–32 | 56–72 |
 | 3200 (wide board) | 28–32 | 34–40 | 72–96 |
 
-Size containers to their content; leave room. `obeya lint` flags text too small to read.
+Size containers to their content; leave room. `workbench lint` flags text too small to read.
 
 ## Shape of the frame
 
@@ -44,4 +44,4 @@ Slides take the screen's shape (16:9: 1280×720 or 1920×1080). A board that tel
 
 ## Check
 
-`obeya lint` is the floor; one `shot` of a new frame for the eye: does it land on the focal point first?
+`workbench lint` is the floor; one `shot` of a new frame for the eye: does it land on the focal point first?

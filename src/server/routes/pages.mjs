@@ -255,7 +255,7 @@ export function pageRoutes({ store, tabs, pages, waits }) {
     }],
 
     // Delete a page (the canvas page's Rename or move dialog; no CLI command):
-    // its files go to .obeya/.trash/, and tabs showing it open another page.
+    // its files go to .workbench/.trash/, and tabs showing it open another page.
     ["DELETE", "/api/pages/:page", ({ res, params: { page: name } }) => {
       if (name.endsWith(".md")) {
         const staleLinks = store.linksTo(name);

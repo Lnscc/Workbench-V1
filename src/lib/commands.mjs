@@ -4,7 +4,7 @@ import { normalizePageName, validPageName } from "./names.mjs";
 import { RULES } from "./lint.mjs";
 
 export const DEFAULT_PORT = 4747;
-export const DEFAULT_DIR = "obeya";
+export const DEFAULT_DIR = "boards";
 export const DEFAULT_IDLE_MINUTES = 720; // 12 hours
 
 /** Global options accepted by every command. */
@@ -102,7 +102,7 @@ export const COMMANDS = {
     details: [
       "--file - reads stdin. Creates the page if needed; one undo step. Prints {rev, created, changed, warnings, fixes}.",
       "--style sketch|clean|hifi: the look's medium (strokes, fonts) under the patch's own defaults; hifi sets nothing.",
-      "The patch format: obeya --skill patch.",
+      "The patch format: workbench --skill patch.",
     ],
   },
   mermaid: {
@@ -130,7 +130,7 @@ export const COMMANDS = {
     flags: ["since", "source", "consumer"],
     details: [
       "Defaults: --since last (then moves this consumer's cursor) --source user. --since <rev> moves nothing.",
-      "--consumer defaults to $OBEYA_CONSUMER or \"default\". Entry fields: obeya --skill changes.",
+      "--consumer defaults to $WORKBENCH_CONSUMER or \"default\". Entry fields: workbench --skill changes.",
     ],
   },
   shot: {
@@ -147,7 +147,7 @@ export const COMMANDS = {
     },
     details: [
       "--around: those elements plus a margin (the frame instead when that covers most of it: `widenedTo`).",
-      "Capped at 1568 px long edge unless --scale. Default --out: <dir>/.obeya/shots/<page>….png.",
+      "Capped at 1568 px long edge unless --scale. Default --out: <dir>/.workbench/shots/<page>….png.",
       "Needs no tab: renders in the person's tab, headless Chrome, or `excalidraw render` (`renderer` says which).",
     ],
   },
@@ -187,7 +187,7 @@ export const COMMANDS = {
       "  --embed-scene (reopenable), --padding <n> (default 20), --no-background, --dark.",
       "html: a self-contained slide deck; pdf: that deck printed by headless Chrome (CHROME_PATH). --title adds a title slide.",
       "Slides are frames in slide order (numeric name prefix, customData.order, position); --order id,id picks them.",
-      "Needs no tab. More: obeya --skill export.",
+      "Needs no tab. More: workbench --skill export.",
     ],
     validate(plan, bad) {
       const f = plan.flags;
@@ -209,7 +209,7 @@ export const COMMANDS = {
     summary: "Component libraries on demand: search the public catalogue, look at items, insert copies",
     details: [
       "From the public Excalidraw catalogue, a .excalidrawlib file, or an https URL; cached per user.",
-      "Items are <lib>/<item> (from `library show`; unnamed items: look at --sheet). More: obeya --skill library.",
+      "Items are <lib>/<item> (from `library show`; unnamed items: look at --sheet). More: workbench --skill library.",
     ],
     subcommands: {
       search: {
@@ -334,8 +334,8 @@ export function lookup(name) {
 
 export function groupHelp(name) {
   const g = COMMANDS[name];
-  const rows = Object.values(g.subcommands).map((c) => `  obeya ${c.usage}\n      ${c.summary}`);
-  return [`obeya ${name} commands:`, ...rows, "", ...(g.details ?? []), "", `Run \`obeya ${name} <subcommand> --help\` for details.`].join("\n");
+  const rows = Object.values(g.subcommands).map((c) => `  workbench ${c.usage}\n      ${c.summary}`);
+  return [`workbench ${name} commands:`, ...rows, "", ...(g.details ?? []), "", `Run \`workbench ${name} <subcommand> --help\` for details.`].join("\n");
 }
 
 /** Option types for node:util parseArgs. */
@@ -382,21 +382,21 @@ export const OPTION_TYPES = {
 const pad = (s, n) => s + " ".repeat(Math.max(1, n - s.length));
 
 export function overviewHelp() {
-  const rows = Object.values(COMMANDS).map((c) => `  obeya ${c.usage}\n      ${c.summary}`);
+  const rows = Object.values(COMMANDS).map((c) => `  workbench ${c.usage}\n      ${c.summary}`);
   return [
-    "obeya — a canvas you share with your AI agent",
+    "workbench — a canvas you share with your AI agent",
     "A local Excalidraw canvas: you draw in your browser, your agent works through this CLI.",
     "",
-    "Usage: obeya <command> [<page>] [options]",
+    "Usage: workbench <command> [<page>] [options]",
     "",
     "Commands:",
     ...rows,
     "",
     "Global options:",
-    `  ${pad("--dir <path>", 20)}Pages directory (default ./${DEFAULT_DIR}, env OBEYA_DIR)`,
-    `  ${pad("--port <n>", 20)}Server port (default: the pages folder's own, from ${DEFAULT_PORT}; env OBEYA_PORT)`,
+    `  ${pad("--dir <path>", 20)}Pages directory (default ./${DEFAULT_DIR}, env WORKBENCH_DIR)`,
+    `  ${pad("--port <n>", 20)}Server port (default: the pages folder's own, from ${DEFAULT_PORT}; env WORKBENCH_PORT)`,
     `  ${pad("--no-open", 20)}Never open a browser tab; print the link and exit 2 instead`,
-    `  ${pad("--idle-timeout <m>", 20)}A server started by this command stops after <m> idle minutes (default ${DEFAULT_IDLE_MINUTES}, 0 = never, env OBEYA_IDLE_TIMEOUT)`,
+    `  ${pad("--idle-timeout <m>", 20)}A server started by this command stops after <m> idle minutes (default ${DEFAULT_IDLE_MINUTES}, 0 = never, env WORKBENCH_IDLE_TIMEOUT)`,
     `  ${pad("--skill [topic]", 20)}Print the agent guide (core), one topic of it, or all`,
     `  ${pad("--version, -V", 20)}Print version and exit`,
     `  ${pad("--help, -h", 20)}Show this help, or a command's help after the command`,
@@ -404,19 +404,19 @@ export function overviewHelp() {
     "Output: one JSON line on stdout: {\"result\":…} or {\"error\":{\"code\",\"message\",\"hint\"}}.",
     "Exit codes: 0 ok, 1 error, 2 the person needs to act (open the printed link).",
     "",
-    "Are you an AI agent? Run `obeya --skill` for the usage guide.",
+    "Are you an AI agent? Run `workbench --skill` for the usage guide.",
   ].join("\n");
 }
 
 export function commandHelp(name) {
   if (COMMANDS[name]?.subcommands) return groupHelp(name);
   const c = lookup(name);
-  const lines = [`Usage: obeya ${c.usage}`, "", c.summary + "."];
+  const lines = [`Usage: workbench ${c.usage}`, "", c.summary + "."];
   if (c.details?.length) lines.push("", ...c.details);
   const notes = [];
   if (c.live) notes.push("Needs a connected canvas tab: opens one if none is connected (exit 2 with --no-open).");
   if (c.mutating) notes.push(c.pages ? "Writes files; --out is required." : c.page && !c.args ? "Changes the drawing." : "Changes stored state.");
   if (notes.length) lines.push("", ...notes);
-  lines.push("", "Global options: --dir <path>, --port <n>, --no-open, --idle-timeout <minutes>. See `obeya --help`.");
+  lines.push("", "Global options: --dir <path>, --port <n>, --no-open, --idle-timeout <minutes>. See `workbench --help`.");
   return lines.join("\n");
 }

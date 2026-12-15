@@ -1,4 +1,4 @@
-// The guide `obeya --skill` prints (src/guide/): a small core and topics.
+// The guide `workbench --skill` prints (src/guide/): a small core and topics.
 // The core's index and the topic files must agree, the core must stay small
 // (every session pays for it), and every error code the code can throw must
 // have a hint (src/lib/hints.mjs).

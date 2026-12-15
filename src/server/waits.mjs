@@ -1,4 +1,4 @@
-// An agent waiting for the person: `obeya wait` holds a request open until the
+// An agent waiting for the person: `workbench wait` holds a request open until the
 // person presses Done on that page (or the wait times out, or the server stops).
 // Tabs showing the page show the ask in a banner; every tab knows which pages
 // are waited on (the page picker marks them). Nothing ever switches a tab.

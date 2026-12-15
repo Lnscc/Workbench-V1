@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { run } from "../src/cli/main.mjs";
 import { freePort, tmpDir } from "./helpers/env.mjs";
 
-const BIN = path.resolve("bin/obeya.mjs");
+const BIN = path.resolve("bin/workbench.mjs");
 const cleanup = [];
 after(async () => {
   for (const f of cleanup) await f();
@@ -17,7 +17,7 @@ after(async () => {
 async function envFor(sub = "canvas") {
   const dir = tmpDir();
   const port = await freePort();
-  const env = { ...process.env, OBEYA_DIR: path.join(dir, sub), OBEYA_PORT: String(port) };
+  const env = { ...process.env, WORKBENCH_DIR: path.join(dir, sub), WORKBENCH_PORT: String(port) };
   cleanup.push(() => run(["stop"], { env }));
   return { dir, port, env };
 }
@@ -26,25 +26,25 @@ test("--help is a short overview listing every command", async () => {
   const r = await run(["--help"]);
   assert.equal(r.code, 0);
   for (const cmd of ["serve", "status", "stop", "open", "pages", "get", "describe", "lint", "patch", "changes", "shot", "show"]) {
-    assert.match(r.stdout, new RegExp(`obeya ${cmd}\\b`));
+    assert.match(r.stdout, new RegExp(`workbench ${cmd}\\b`));
   }
   assert.match(r.stdout, /--skill/);
-  assert.match(r.stdout.split("\n")[0], /^obeya — a canvas you share with your AI agent$/);
+  assert.match(r.stdout.split("\n")[0], /^workbench — a canvas you share with your AI agent$/);
   assert.equal((await run([])).stdout, r.stdout);
 });
 
 test("<command> --help prints that command's help", async () => {
   const r = await run(["patch", "--help"]);
   assert.equal(r.code, 0);
-  assert.match(r.stdout, /^Usage: obeya patch <page> --file <path\|->/);
+  assert.match(r.stdout, /^Usage: workbench patch <page> --file <path\|->/);
 });
 
 test("--skill prints the core with frontmatter; --skill all carries the whole guide; no local paths", async () => {
   const r = await run(["--skill"]);
   assert.equal(r.code, 0);
-  const m = /^---\nname: obeya\ndescription: "(.+)"\n---\n/.exec(r.stdout);
+  const m = /^---\nname: workbench\ndescription: "(.+)"\n---\n/.exec(r.stdout);
   assert.ok(m, "frontmatter with name and description");
-  for (const topic of ["--no-open", "exit", "skeleton", "frame", "--skill patch", "obeya changes", "obeya wait", "lint", "shot", "Never write `.excalidraw` files"]) {
+  for (const topic of ["--no-open", "exit", "skeleton", "frame", "--skill patch", "workbench changes", "workbench wait", "lint", "shot", "Never write `.excalidraw` files"]) {
     assert.ok(r.stdout.includes(topic), `core mentions ${topic}`);
   }
   const all = await run(["--skill", "all"]);
@@ -82,7 +82,7 @@ test("a mutating command with missing arguments prints help and does nothing", a
   const out = JSON.parse(r.stdout);
   assert.equal(out.id, undefined);
   assert.equal(out.error.code, "missing_argument");
-  assert.equal(out.error.usage, "obeya patch <page> --file <path|-> [--style sketch|clean|hifi]");
+  assert.equal(out.error.usage, "workbench patch <page> --file <path|-> [--style sketch|clean|hifi]");
   assert.equal(r.stderr, "", "the usage once, in the envelope");
   assert.ok(!fs.existsSync(path.join(dir, "canvas")), "no server started, no dir created");
 });
@@ -119,7 +119,7 @@ test("port_in_use_other_dir: refuses a port serving another dir", async () => {
   const a = await envFor("a");
   const served = await run(["serve"], { env: a.env });
   assert.equal(served.code, 0, served.stdout + served.stderr);
-  const other = { ...a.env, OBEYA_DIR: path.join(a.dir, "b") };
+  const other = { ...a.env, WORKBENCH_DIR: path.join(a.dir, "b") };
   const r = await run(["pages"], { env: other });
   assert.equal(r.code, 1);
   assert.equal(JSON.parse(r.stdout).error.code, "port_in_use_other_dir");
@@ -132,7 +132,7 @@ test("the same dir through a symlink is the same canvas", async () => {
   fs.symlinkSync(path.join(a.dir, "real"), path.join(a.dir, "link"));
   const served = await run(["serve"], { env: a.env });
   assert.equal(served.code, 0, served.stdout + served.stderr);
-  const r = await run(["pages"], { env: { ...a.env, OBEYA_DIR: path.join(a.dir, "link") } });
+  const r = await run(["pages"], { env: { ...a.env, WORKBENCH_DIR: path.join(a.dir, "link") } });
   assert.equal(r.code, 0, r.stdout);
 });
 
@@ -161,7 +161,7 @@ test("a command group without a subcommand prints the group's help and does noth
   const { env, dir } = await envFor();
   const r = await run(["band"], { env });
   assert.equal(r.code, 0);
-  assert.match(r.stdout, /^obeya band commands:/);
+  assert.match(r.stdout, /^workbench band commands:/);
   assert.match(r.stdout, /band set <page> <name>/);
   assert.ok(!fs.existsSync(path.join(dir, "canvas")));
 });

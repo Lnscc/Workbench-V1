@@ -1,19 +1,19 @@
 // Fonts by name. An .excalidraw file stores a number per text (`fontFamily`);
 // agents and styles use names, and this table maps them. Excalidraw's own
-// fonts keep their numbers; the fonts obeya ships (src/page/fonts, OFL-1.1)
+// fonts keep their numbers; the fonts workbench ships (src/page/fonts, OFL-1.1)
 // get numbers from 200, clear of Excalidraw's (1–10, its CJK fallback at 100,
 // and its generic fallbacks at 998–1000). Names are plain words: Excalidraw
 // writes them into CSS unquoted, so "Source Serif 4" would break the editor.
 // Pure: also loaded by the canvas page.
 
-/** Excalidraw's fonts that can be picked, by name. Helvetica and Cascadia are un-hidden by obeya. */
+/** Excalidraw's fonts that can be picked, by name. Helvetica and Cascadia are un-hidden by workbench. */
 export const EXCALIDRAW_FONTS = { Excalifont: 5, Nunito: 6, "Lilita One": 7, "Comic Shanns": 8, Helvetica: 2, Cascadia: 3, Virgil: 1 };
 
-/** Excalidraw hides these as "old"; obeya shows them in the font menu. */
+/** Excalidraw hides these as "old"; workbench shows them in the font menu. */
 export const UNHIDDEN = ["Helvetica", "Cascadia"];
 
 /**
- * The fonts obeya ships: `file` is src/page/fonts/<file>.woff2 (Latin), `metrics`
+ * The fonts workbench ships: `file` is src/page/fonts/<file>.woff2 (Latin), `metrics`
  * from the file's head and hhea tables (`node test/helpers/woff2.mjs <file>`).
  */
 export const ADDED_FONTS = [

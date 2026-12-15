@@ -6,4 +6,4 @@ Clear enough to agree on, without spending time on polish. Read `--skill design`
 - A grid: aligned edges, even spacing (`layout`), hierarchy by size and weight.
 - Real labels and representative data, not "Label" or lorem.
 - Notes and open questions beside the drawing, not on it.
-- Done when it reads at a glance and `obeya lint` is clean.
+- Done when it reads at a glance and `workbench lint` is clean.

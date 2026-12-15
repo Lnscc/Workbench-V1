@@ -17,7 +17,7 @@ export function watchPages({ dir, store, broadcast }) {
   let timer = null;
   const docTimers = new Map();
   // Folders too (recursive: native on macOS and Windows, Node 20+ on Linux).
-  // Edits append to change logs in .obeya/ all the time; those never change the list.
+  // Edits append to change logs in .workbench/ all the time; those never change the list.
   try {
     fs.watch(dir, { recursive: true }, (_event, file) => {
       if (file && String(file).split(/[\\/]/).some((p) => p.startsWith(".") || p === "node_modules")) return;

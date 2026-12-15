@@ -1,5 +1,5 @@
 // Markdown docs over the canvas. Raw HTML is shown as text and only web, mail
-// and obeya links are followed: a doc is read, never run.
+// and Workbench links are followed: a doc is read, never run.
 import { anchors, isDocName, resolveDocHref } from "/lib/docs.mjs";
 import { merge3 } from "/lib/docmerge.mjs";
 import { MAC, RENDERER, S } from "./state.mjs";
@@ -31,7 +31,7 @@ function view() {
     el.addEventListener("click", onClick);
     el.querySelector(".doc-mode").addEventListener("click", () => toggleEdit());
     // Keys while reading scroll the doc; the editor's own shortcuts (tool
-    // letters, space, arrows) stay out of it. Cmd/Ctrl shortcuts still reach obeya.
+    // letters, space, arrows) stay out of it. Cmd/Ctrl shortcuts still reach Workbench.
     el.tabIndex = -1;
     el.addEventListener("keydown", (ev) => { if (!ev.metaKey && !ev.ctrlKey) ev.stopPropagation(); });
     document.body.appendChild(el);
@@ -151,7 +151,7 @@ export async function showDoc(name, heading, { history: how = "push", edit: star
   u.hash = heading ? `#${heading}` : "";
   if (how === "push" && !RENDERER && u.href !== location.href) history.pushState(null, "", u.pathname + u.search + u.hash);
   else history.replaceState(null, "", u.pathname + u.search + u.hash);
-  document.title = `obeya - ${name}`;
+  document.title = `Workbench - ${name}`;
   S.setUi((s) => ({ ...s, page: name })); // the pill names the doc
   document.getElementById("doc").focus({ preventScroll: true });
   requestAnimationFrame(() => scrollToHeading(heading));

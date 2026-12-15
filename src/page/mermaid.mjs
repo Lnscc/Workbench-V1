@@ -1,4 +1,4 @@
-// Mermaid → skeletons, for `obeya mermaid`: the converter Excalidraw's own
+// Mermaid → skeletons, for `workbench mermaid`: the converter Excalidraw's own
 // Mermaid dialog uses (the version the pinned build loads), run in this tab
 // because it lays out with an SVG renderer and measures text. Loaded on first
 // use. The mermaid text stays on this machine; only library code comes from esm.sh.

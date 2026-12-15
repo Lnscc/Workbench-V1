@@ -43,7 +43,7 @@ export async function withRenderer(plan, client, note, env, fn, { offline, used 
       await sleep(250);
       ready = (await client.info())?.renderers > 0;
     }
-    if (!ready) throw new CliError("renderer_failed", "headless Chrome didn't start rendering within 60s; open the canvas (obeya open) and retry");
+    if (!ready) throw new CliError("renderer_failed", "headless Chrome didn't start rendering within 60s; open the canvas (workbench open) and retry");
     return await fn();
   } finally {
     // Wait until it has really gone: a dying renderer still connected to the
@@ -103,7 +103,7 @@ export async function officialRender(client, env, page, frame, scale) {
   if (!/Excalidraw CLI/.test(help.out + help.err)) return null; // some other program named excalidraw
   const { scene } = await client.call("GET", `/api/pages/${encodeURIComponent(page)}`); // the server's latest, saved or not
   if (frame && !scene.elements.some((e) => e.id === frame && !e.isDeleted)) throw new CliError("unknown_element", `no element "${frame}" on page "${page}"`);
-  const tmp = path.join(os.tmpdir(), `obeya-shot-${process.pid}-${Date.now()}.png`);
+  const tmp = path.join(os.tmpdir(), `workbench-shot-${process.pid}-${Date.now()}.png`);
   const args = ["render", "-", "--out", tmp, "--format", "png", "--fonts-url", "none", "--scale", String(scale)];
   if (frame) args.push("--frame-id", frame);
   const r = await run_(bin, args, { input: JSON.stringify(scene), env });

@@ -30,7 +30,7 @@ export const S = {
   known: new Map(), // id -> version we last sent to / received from the server
   connected: false, // the event stream is open to the server serving this tab's folder
   lastInputAt: 0, // when the person last did something that can edit (see sync.mjs, settling)
-  waits: [], // agents waiting for the person (obeya wait), on any page
+  waits: [], // agents waiting for the person (workbench wait), on any page
   focusedFrame: null,
   hiddenIds: new Set(),
   // The React UI fills these in when it mounts.
