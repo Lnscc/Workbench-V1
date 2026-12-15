@@ -129,9 +129,9 @@ a.xl-row { color: inherit; text-decoration: none; }
 body:has(.excalidraw.theme--dark) .xl-lockup { filter: invert(93%) hue-rotate(180deg); }
 
 /* The welcome screen on an empty page: our logo and wordmark in Excalidraw's own layout. */
-.xl-welcome-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: Excalifont, Virgil, sans-serif; font-size: 44px; color: var(--color-on-surface, #1e1e1e); }
+.xl-welcome-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; font: 600 44px system-ui, sans-serif; color: var(--color-on-surface, #1e1e1e); }
 .xl-welcome-logo img { width: 72px; height: 72px; }
-.welcome-screen-center__heading { display: flex; flex-direction: column; gap: 6px; }
+#canvas .welcome-screen-center__heading { display: flex; flex-direction: column; gap: 6px; font-family: system-ui, sans-serif; }
 .xl-welcome-ask { color: var(--color-primary, #6965db); }
 .xl-menu-mark { width: 16px; height: 16px; }
 

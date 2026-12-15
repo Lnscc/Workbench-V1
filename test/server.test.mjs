@@ -521,6 +521,9 @@ test("patch: a look's medium, pins checked by the server and placed by the tab, 
   assert.deepEqual([sk.roughness, sk.strokeWidth], [0, 3], "the medium fills in under the element's own fields");
   assert.deepEqual(sent.pins, pins, "pins go to the tab, which places them after edits and layout");
   assert.ok(!sent.skeleton.some((e) => e.id.startsWith("rv-")));
+  await patch({ skeleton: [{ ...card, id: "plain", label: { text: "Title" } }] });
+  const plain = tab.seen.at(-1).skeleton[0];
+  assert.deepEqual([plain.roughness, plain.label.fontFamily], [0, 2]);
   tab.close();
 });
 

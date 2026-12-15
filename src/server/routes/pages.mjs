@@ -8,7 +8,7 @@ import { applyDefaults, defaultsProblem } from "../../lib/defaults.mjs";
 import { LookError, applyLook } from "../../lib/looks.mjs";
 import { pinIds, pinSetIds, pinsProblem } from "../../lib/pins.mjs";
 import { lockBackdrops } from "../../lib/backdrops.mjs";
-import { resolveFonts } from "../../lib/fonts.mjs";
+import { EXCALIDRAW_FONTS, resolveFonts } from "../../lib/fonts.mjs";
 
 const PATCH_KEYS = ["skeleton", "elements", "delete", "toBack", "toFront", "layout"];
 
@@ -165,6 +165,11 @@ export function pageRoutes({ store, tabs, pages, waits }) {
           throw err;
         }
         delete body.style;
+      } else if (body.skeleton) {
+        const fontFamily = EXCALIDRAW_FONTS.Helvetica;
+        body.skeleton = applyDefaults(body.skeleton, {
+          "*": { roughness: 0 }, text: { fontFamily }, label: { fontFamily },
+        }, existing);
       }
       // Every image needs its file: in this patch, or already on the page.
       const have = { ...(store.load(name).scene.files ?? {}), ...(body.files ?? {}) };

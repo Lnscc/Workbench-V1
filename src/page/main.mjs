@@ -2,6 +2,7 @@
 import { React, h, createRoot, Excalidraw, MainMenu, WelcomeScreen } from "./deps.mjs";
 import { params, RENDERER, MAC, KEY_PAGES, KEY_PRESENT, KEY_EXPORT, S } from "./state.mjs";
 import { baseName, folderOf, shortFolder } from "/lib/names.mjs";
+import { EXCALIDRAW_FONTS } from "/lib/fonts.mjs";
 import { getJSON, connectEvents } from "./server-link.mjs";
 import { flushSync, onChange } from "./sync.mjs";
 import { listedPages, openPage } from "./pages.mjs";
@@ -161,7 +162,12 @@ function App() {
             console.error(err);
           }
         },
-        initialData: { appState: { theme: themeNow } },
+        initialData: { appState: {
+          theme: themeNow,
+          currentItemRoughness: 0,
+          currentItemFontFamily: EXCALIDRAW_FONTS.Helvetica,
+          currentItemFillStyle: "solid",
+        } },
         onChange: onEditorChange,
         onLinkOpen,
         generateLinkForSelection: (id) => linkForSelection(id),
