@@ -6,6 +6,12 @@ import path from "node:path";
 
 export const tmpDir = (prefix = "xl-test-") => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
 
+// Directory junctions exercise realpath and traversal checks on Windows
+// without requiring Developer Mode or the symlink privilege.
+export function linkDirectory(target, link) {
+  fs.symlinkSync(target, link, process.platform === "win32" ? "junction" : "dir");
+}
+
 const taken = new Set();
 /**
  * A free port chosen by the OS (port 0). Test files run in parallel processes;

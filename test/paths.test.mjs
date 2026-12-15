@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { canonicalDir, sameDir } from "../src/lib/paths.mjs";
-import { tmpDir } from "./helpers/env.mjs";
+import { linkDirectory, tmpDir } from "./helpers/env.mjs";
 
 test("same dir through a relative path and trailing slash", () => {
   const d = tmpDir();
@@ -16,14 +16,14 @@ test("same dir through a relative path and trailing slash", () => {
 test("same dir through a symlink", () => {
   const d = tmpDir();
   fs.mkdirSync(path.join(d, "real"));
-  fs.symlinkSync(path.join(d, "real"), path.join(d, "link"));
+  linkDirectory(path.join(d, "real"), path.join(d, "link"));
   assert.ok(sameDir(path.join(d, "real"), path.join(d, "link")));
 });
 
 test("a dir that doesn't exist yet compares by its existing parent's real path", () => {
   const d = tmpDir();
   fs.mkdirSync(path.join(d, "real"));
-  fs.symlinkSync(path.join(d, "real"), path.join(d, "link"));
+  linkDirectory(path.join(d, "real"), path.join(d, "link"));
   assert.ok(sameDir(path.join(d, "real", "new"), path.join(d, "link", "new")));
   assert.equal(canonicalDir(path.join(d, "link", "new")), path.join(d, "real", "new"));
 });

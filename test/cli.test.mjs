@@ -6,7 +6,7 @@ import http from "node:http";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { run } from "../src/cli/main.mjs";
-import { freePort, tmpDir } from "./helpers/env.mjs";
+import { freePort, linkDirectory, tmpDir } from "./helpers/env.mjs";
 
 const BIN = path.resolve("bin/workbench.mjs");
 const cleanup = [];
@@ -129,7 +129,7 @@ test("port_in_use_other_dir: refuses a port serving another dir", async () => {
 test("the same dir through a symlink is the same canvas", async () => {
   const a = await envFor("real");
   fs.mkdirSync(path.join(a.dir, "real"), { recursive: true });
-  fs.symlinkSync(path.join(a.dir, "real"), path.join(a.dir, "link"));
+  linkDirectory(path.join(a.dir, "real"), path.join(a.dir, "link"));
   const served = await run(["serve"], { env: a.env });
   assert.equal(served.code, 0, served.stdout + served.stderr);
   const r = await run(["pages"], { env: { ...a.env, WORKBENCH_DIR: path.join(a.dir, "link") } });

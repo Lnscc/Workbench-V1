@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { PageStore } from "../src/lib/store.mjs";
-import { tmpDir } from "./helpers/env.mjs";
+import { linkDirectory, tmpDir } from "./helpers/env.mjs";
+
+// Both names are invalid in Workbench. Windows forbids "|" on disk, but
+// permits a space immediately before the extension.
+const invalidFile = process.platform === "win32" ? "bad name .excalidraw" : "bad|name.excalidraw";
 
 const rect = (id, o = {}) => ({ id, type: "rectangle", x: 0, y: 0, width: 10, height: 10, version: 1, versionNonce: 1, ...o });
 
@@ -71,7 +75,7 @@ test("a torn last log line is skipped", () => {
 test("pages: files on disk plus pages only in memory", () => {
   const dir = tmpDir();
   fs.writeFileSync(path.join(dir, "a.excalidraw"), JSON.stringify({ type: "excalidraw", elements: [] }));
-  fs.writeFileSync(path.join(dir, "bad|name.excalidraw"), "{}");
+  fs.writeFileSync(path.join(dir, invalidFile), "{}");
   const s = new PageStore(dir);
   s.merge("b", [rect("r")], "agent");
   assert.deepEqual(s.list(), ["a", "b"]);
@@ -80,13 +84,13 @@ test("pages: files on disk plus pages only in memory", () => {
 
 test("a saved page deleted on disk drops out of the list; the picker's details and unusable names", () => {
   const dir = tmpDir();
-  fs.writeFileSync(path.join(dir, "bad|name.excalidraw"), "{}");
+  fs.writeFileSync(path.join(dir, invalidFile), "{}");
   const s = new PageStore(dir, { saveDelayMs: 10000 });
   s.merge("a", [rect("r"), { ...rect("f"), type: "frame" }], "agent");
   assert.deepEqual(s.summary("a"), { name: "a", rev: 2, frames: 1, modified: null }); // not saved yet
   s.save("a");
   assert.match(s.summary("a").modified, /^\d{4}-\d\d-\d\dT/);
-  assert.deepEqual(s.skipped().map((f) => f.file), ["bad|name.excalidraw"]);
+  assert.deepEqual(s.skipped().map((f) => f.file), [invalidFile]);
   fs.rmSync(path.join(dir, "a.excalidraw"));
   assert.deepEqual(s.list(), []);
 });
@@ -131,12 +135,12 @@ const put = (dir, rel) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { re
 test("folders: pages in subfolders are listed by path; hidden folders, node_modules and symlinked folders aren't looked into", () => {
   const dir = tmpDir(), outside = tmpDir();
   for (const f of ["roadmap.excalidraw", "project-a/overview.excalidraw", "project-a/api.excalidraw", "project-b/research/interviews.excalidraw",
-    ".git/x.excalidraw", "node_modules/pkg/y.excalidraw", "project-a/.hidden/z.excalidraw", "project-a/notes.txt", "project-a/bad|name.excalidraw"]) put(dir, f);
+    ".git/x.excalidraw", "node_modules/pkg/y.excalidraw", "project-a/.hidden/z.excalidraw", "project-a/notes.txt", `project-a/${invalidFile}`]) put(dir, f);
   put(outside, "secret.excalidraw");
-  fs.symlinkSync(outside, path.join(dir, "linked"));
+  linkDirectory(outside, path.join(dir, "linked"));
   const s = new PageStore(dir);
   assert.deepEqual(s.list(), ["project-a/api", "project-a/overview", "project-b/research/interviews", "roadmap"]);
-  assert.deepEqual(s.skipped().map((f) => f.file), ["project-a/bad|name.excalidraw"]);
+  assert.deepEqual(s.skipped().map((f) => f.file), [`project-a/${invalidFile}`]);
   assert.throws(() => s.load("linked/../../x"), (err) => err.code === "bad_page_name");
 });
 
@@ -220,7 +224,7 @@ test("folders, from review: wrong capitals, symlinked folders, a folder named li
   assert.equal(s.load("Roadmap").scene.elements.length, 0, "the page itself still loads");
   // Nothing is read or written through a symlinked folder.
   put(outside, "secret.excalidraw");
-  fs.symlinkSync(outside, path.join(dir, "linked"));
+  linkDirectory(outside, path.join(dir, "linked"));
   for (const op of [() => s.load("linked/secret"), () => s.create("linked/x"), () => s.rename("Roadmap", "linked/r")]) {
     assert.throws(op, (err) => err.code === "bad_page_name");
   }
