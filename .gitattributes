@@ -1,0 +1,5 @@
+# The CLI reads guide frontmatter and measures the guide in UTF-8 bytes.
+src/guide/*.md text eol=lf
+skills/*/SKILL.md text eol=lf
+# Keep the executable's shebang portable.
+bin/*.mjs text eol=lf
