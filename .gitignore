@@ -1,2 +1,6 @@
-/test-results/
-/node_modules/
+node_modules/
+.obeya/
+.excalidraw-local/
+/obeya/
+*.tmp
+.DS_Store

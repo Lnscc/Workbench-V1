@@ -1,17 +1,33 @@
 {
-  "name": "workbench-v1",
-  "version": "0.1.0",
-  "description": "Workbench V1",
-  "scripts": {
-    "test": "node --test tests/*.cjs",
-    "start": "node server.mjs"
+  "name": "obeya",
+  "private": true,
+  "version": "0.4.0",
+  "description": "A local-only shared Excalidraw canvas for a person and an AI agent, driven by a JSON CLI. Not an official Excalidraw project.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/asbaker/obeya.git"
+  },
+  "homepage": "https://github.com/asbaker/obeya#readme",
+  "bugs": {
+    "url": "https://github.com/asbaker/obeya/issues"
   },
   "type": "module",
-  "private": true,
-  "optionalDependencies": {
-    "node-llama-cpp": "^3.22.4"
+  "bin": {
+    "obeya": "bin/obeya.mjs"
+  },
+  "obeya": {
+    "headline": "Wait on several frames at once, Cmd/Ctrl+click links into a new tab"
+  },
+  "engines": {
+    "node": ">=22.20"
+  },
+  "scripts": {
+    "start": "node bin/obeya.mjs open",
+    "test": "node --test test/*.test.mjs",
+    "test:smoke": "node --test --test-timeout=180000 test/smoke.browser.mjs"
   },
   "devDependencies": {
-    "playwright": "1.62.1"
+    "playwright-core": "1.65.0"
   }
 }
